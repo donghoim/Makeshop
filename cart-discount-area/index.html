@@ -16,6 +16,7 @@
   .pt-drawer select { width:100%; height:36px; border:1px solid #ccc; font:inherit; padding:0 8px; }
   .pt-drawer .row { display:flex; justify-content:space-between; align-items:center; margin-top:18px; }
   .pt-close { background:none; border:0; font-size:20px; cursor:pointer; }
+  .pt-reenter { width:100%; height:36px; border:1px solid #1d3f8f; background:#fff; color:#1d3f8f; font:600 13px "Pretendard","Malgun Gothic",sans-serif; cursor:pointer; }
   .pt-frame { margin:0 auto; transition:max-width .2s; }
   .pt-frame.mobile { max-width:390px; border-left:1px solid #ddd; border-right:1px solid #ddd; }
 </style>
@@ -33,7 +34,9 @@
   <label for="preset">데이터</label><select id="preset"></select>
   <label for="member">회원 상태</label><select id="member"><option value="1">로그인 회원(쿠폰 보유)</option><option value="0">비회원</option></select>
   <label for="ship">배송비 청구 기준</label><select id="ship"><option value="before">할인 전 정상판매가격 기준</option><option value="after">최종 주문금액 기준</option></select>
+  <label for="calcLimit">최대 할인 계산 한도 (목업 시뮬레이션)</label><select id="calcLimit"><option value="none">정상 계산</option><option value="dupFail">한도 초과 · 중복 쿠폰 제외 재계산 성공</option><option value="allFail">한도 초과 · 재계산도 실패</option></select>
   <label for="view">화면 폭</label><select id="view"><option value="pc">PC</option><option value="mobile">모바일(390px)</option></select>
+  <div class="row"><button class="pt-reenter" id="reenter">장바구니 다시 들어오기</button></div>
 </aside>
 <script src="src/data/scenarios.js"></script>
 <script src="src/js/engine.js"></script>
@@ -45,7 +48,7 @@
   Object.keys(D.CART_TYPES).forEach(function (k) { $('cartType').add(new Option(D.CART_TYPES[k].label, k)); });
   Object.keys(D.PRESETS).forEach(function (k) { $('preset').add(new Option(D.PRESETS[k].label, k)); });
   var q = new URLSearchParams(location.search);
-  ['screen', 'maxAuto', 'skin', 'cartType', 'preset', 'ship', 'view', 'member'].forEach(function (k) { if (q.get(k)) $(k).value = q.get(k); });
+  ['screen', 'maxAuto', 'skin', 'cartType', 'preset', 'ship', 'view', 'member', 'calcLimit'].forEach(function (k) { if (q.get(k)) $(k).value = q.get(k); });
   function remount() {
     var old = $('app'), fresh = document.createElement('div'); fresh.id = 'app'; old.replaceWith(fresh);
     $('frame').classList.toggle('mobile', $('view').value === 'mobile');
@@ -53,9 +56,10 @@
       window.admin = AdminCouponSetting.mount(fresh, { maxAuto: $('maxAuto').value, onSave: function (v) { $('maxAuto').value = v; } });
       return;
     }
-    window.cart = CartApp.mount(fresh, { live: true, cartType: $('cartType').value, preset: $('preset').value, shipBasis: $('ship').value, loggedIn: $('member').value === '1', maxAuto: $('maxAuto').value, skin: $('skin').value });
+    window.cart = CartApp.mount(fresh, { live: true, cartType: $('cartType').value, preset: $('preset').value, shipBasis: $('ship').value, loggedIn: $('member').value === '1', maxAuto: $('maxAuto').value, skin: $('skin').value, calcLimit: $('calcLimit').value });
   }
-  ['screen', 'maxAuto', 'skin', 'cartType', 'preset', 'ship', 'view', 'member'].forEach(function (k) { $(k).addEventListener('change', remount); });
+  ['screen', 'maxAuto', 'skin', 'cartType', 'preset', 'ship', 'view', 'member', 'calcLimit'].forEach(function (k) { $(k).addEventListener('change', remount); });
+  $('reenter').onclick = remount;
   $('fab').onclick = function () { $('drawer').classList.add('open'); };
   $('close').onclick = function () { $('drawer').classList.remove('open'); };
   remount();

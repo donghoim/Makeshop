@@ -34,7 +34,7 @@ const ShopsPage = (function () {
         <div class="shop-card__acct"><span class="shop-ic">${UI.icon.ig}</span><span>${igOn ? "@" + UI.esc(a.instagramUsername) : "연결된 계정이 없습니다."}</span><span class="pill ${igOn ? "pill--blue" : "pill--gray"}">${igOn ? "연결중" : "미연결"}</span></div>
       </div>`;
     const info = App.section(
-      "Shops 정보",
+      "Shops 계정 정보",
       `<button type="button" class="btn btn--line btn--sm" data-ext="커머스 관리자 바로가기" data-url="https://business.facebook.com/commerce/catalogs/${a.catalogId}/products?business_id=${a.businessId}">커머스 관리자 바로가기</button>`,
       igCard
     );

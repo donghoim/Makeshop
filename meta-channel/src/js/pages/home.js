@@ -12,7 +12,7 @@ const HomePage = (function () {
   const AREAS = [
     {
       key: "connect", title: "연결 관리",
-      desc: "Meta 비즈니스 기능 사용을 위해 필요한 계정을 연결하는 공간입니다. 페이스북 FBE(Facebook Business Extension) 로그인을 통해<br>Facebook 페이지, 인스타그램 계정, 광고 계정, 픽셀, 제품 카탈로그, Commerce Manager 등을 한 번에 연동할 수 있습니다.<br>연결 완료 후에는 상품 연동부터 광고 성과 측정 등 Meta 관련 기능을 메이크샵에서 통합 관리할 수 있으며, 현재 연결된 계정 및 권한 상태도 함께 확인할 수 있습니다.",
+      get desc() { return "Meta 비즈니스 기능 사용을 위해 필요한 계정을 연결하는 공간입니다. " + (Store.s.mbe ? "Meta Business Extension 로그인을 통해<br>Facebook 페이지, 인스타그램 계정, 광고 계정, 픽셀, 제품 카탈로그, Commerce Manager 등을 한 번에 연동할 수 있습니다." : "Meta 계정으로 로그인해 비즈니스, 페이지, 카탈로그, 광고 계정, 픽셀을 연결할 수 있습니다.") + "<br>연결 완료 후에는 상품 연동부터 광고 성과 측정 등 Meta 관련 기능을 메이크샵에서 통합 관리할 수 있으며, 현재 연결된 계정 및 권한 상태도 함께 확인할 수 있습니다."; },
       done: (s) => s.connected,
     },
     {

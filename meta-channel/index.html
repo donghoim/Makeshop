@@ -1,4 +1,14 @@
 <!DOCTYPE html>
+<!--
+  Epic Meta 비즈니스 연동 프로토타입 — 시나리오 패널 "MBE 권한 여부"
+  · 없음(기본): 안내 동의 → Meta 창(Facebook 로그인·권한 동의) → 메이크샵 "Meta 계정 연결" 위저드(기존 위저드와 같은 모양, 라디오 1개씩, src/js/connect-nombe.js)
+      Meta 로그인 결과는 시나리오 패널 "Meta 로그인 결과" 9종: 성공-자산 1개씩 / 자산 여러 개 / 페이지 없음 /
+      인스타그램 없음 / 카탈로그 없음 / 광고 계정 없음 / 픽셀 없음 / 사용자 취소 / 권한 일부 거부
+      단계: 비즈니스 → 페이지 → 인스타그램(선택·건너뛰기) → 카탈로그 → 광고 계정 → 픽셀 → 확인
+      Shop 시작·광고 만들기 단계 없음. 연결 관리는 6개 자산 표시, 인스타그램 미연결 시 [연결하기]
+  · 있음: 기존 Meta Business Extension 위저드(src/js/fbe-oauth.js buildSteps) 그대로
+  · 공통: 안내 동의 모달, 연동 후 연결 관리 화면, 상품 카테고리 매칭 모달
+-->
 <html lang="ko">
 <head>
 <meta charset="UTF-8" />
@@ -63,6 +73,7 @@
   <script src="src/js/ui.js"></script>
   <script src="src/js/store.js"></script>
   <script src="src/js/fbe-oauth.js"></script>
+  <script src="src/js/connect-nombe.js"></script>
   <script src="src/components/info.js"></script>
   <script src="src/js/pages/home.js"></script>
   <script src="src/js/pages/connect.js"></script>

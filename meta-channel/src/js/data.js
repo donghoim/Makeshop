@@ -6,24 +6,24 @@
 window.MOCK = (function () {
   /* ---------------- 연동 자산 (FBE Install 결과에 해당) ---------------- */
   const account = {
-    fbAccountLabel: "김민지 (admin@noblystudio.kr)",
-    fbEmail: "admin@noblystudio.kr",
-    fbName: "김민지",
-    businessManagerName: "노블리 스튜디오",
-    businessId: "1029384756102938",
-    pageName: "노블리 스튜디오",
-    pageId: "104857392011846",
-    pixelId: "1234567890123456",
-    catalogName: "노블리 스튜디오 카탈로그",
-    catalogId: "876350981244014",
-    instagramUsername: "nobly.studio",
+    fbAccountLabel: "테스트 셀러 (seller@example.com)",
+    fbEmail: "seller@example.com",
+    fbName: "테스트 셀러",
+    businessManagerName: "샘플 스토어",
+    businessId: "DUMMY_BIZ_001",
+    pageName: "샘플 스토어",
+    pageId: "DUMMY_PAGE_001",
+    pixelId: "DUMMY_PIXEL_001",
+    catalogName: "샘플 스토어 카탈로그",
+    catalogId: "DUMMY_CATALOG_001",
+    instagramUsername: "sample.store",
     instagramConnected: true,
-    fbShopName: "노블리 스튜디오 공식 스토어",
+    fbShopName: "샘플 스토어 공식 스토어",
   };
 
   const adAccount = {
-    name: "노블리 스튜디오 광고계정",
-    id: "act_123456789012345",
+    name: "샘플 스토어 광고계정",
+    id: "act_DUMMY_001",
     monthSpend: 4827300,
   };
 

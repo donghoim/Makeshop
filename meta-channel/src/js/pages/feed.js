@@ -18,7 +18,7 @@ const FeedPage = (function () {
   }
   function priceText(p) {
     if (p.r && p.r.priceText) return '<span class="muted">가격문의</span>';
-    return UI.fmt(p.price);
+    return UI.fmt(p.price) + "원";
   }
   function gpcText(p) {
     const g = Store.gpc(Store.effGpc(p));
@@ -113,7 +113,7 @@ const FeedPage = (function () {
     all.checked = chks.length > 0 && chks.every((x) => x.checked);
     all.addEventListener("change", () => { chks.forEach((x) => { x.checked = all.checked; all.checked ? view.sel.add(+x.value) : view.sel.delete(+x.value); }); paintFootCount(box, rows.length); });
     chks.forEach((x) => x.addEventListener("change", () => { x.checked ? view.sel.add(+x.value) : view.sel.delete(+x.value); all.checked = chks.every((y) => y.checked); paintFootCount(box, rows.length); }));
-    box.querySelectorAll("[data-detail]").forEach((b) => b.addEventListener("click", () => openProductModal([+b.dataset.detail], box)));
+    box.querySelectorAll("[data-detail]").forEach((b) => b.addEventListener("click", () => openDetailModal(+b.dataset.detail)));
     box.querySelector('[data-act="bulk"]').addEventListener("click", async () => {
       const ids = pageRows.filter((p) => view.sel.has(p.id)).map((p) => p.id);
       if (!ids.length) return UI.alert("선택된 상품이 없습니다.");
@@ -128,7 +128,7 @@ const FeedPage = (function () {
   function columnsFor(tab) {
     if (tab === "전체") return ["chk", "info", "status", "linked", "price", "gpc", "manage"];
     if (tab === "미승인" || tab === "노출제한") return ["chk", "info", "linked", "price", "reason", "manage"];
-    if (tab === "사용안함") return ["chk", "info", "linked", "price", "manage"];
+    if (tab === "사용안함" || tab === "반영대기") return ["chk", "info", "linked", "price", "manage"];
     return ["chk", "info", "linked", "price", "gpc", "manage"];
   }
   function head(k, tab) {
@@ -151,7 +151,7 @@ const FeedPage = (function () {
       case "status": return `<span class="${stCls(st)}">${st}</span>`;
       case "linked": return UI.fmt(Store.linkedCount(p));
       case "price": return priceText(p);
-      case "gpc": return gpcText(p);
+      case "gpc": return st === "노출제한" || st === "미승인" ? `<span class="reason">${UI.esc(Store.reason(p))}</span>` : gpcText(p);
       case "reason": return `<span class="reason">${UI.esc(Store.reason(p))}</span>`;
       case "manage": return `<button type="button" class="btn btn--line btn--sm" data-detail="${p.id}">상세</button>`;
     }
@@ -238,6 +238,56 @@ const FeedPage = (function () {
       view.sel.clear();
       App.render();
       if (changed.length) UI.toast(`반영 결과 — 반영대기(전송 큐 등록) ${res.queued}건${res.restricted ? ` · 노출제한 ${res.restricted}건` : ""}${res.unused ? ` · 사용안함 ${res.unused}건` : ""}`, "info");
+    });
+  }
+
+  /* ---------------- [상세] 상품 카테고리 매칭 (단일 상품, 실서버 2026-11-20 기준 세로 폼) ---------------- */
+  function openDetailModal(id) {
+    const p = Store.s.products.find((x) => x.id === id);
+    const items = window.MOCK.gpcList.map((g) => ({ value: g.id, label: g.path }));
+    const g0 = Store.effGpc(p) || "";
+    const ap0 = Store.isApparel(g0);
+    const init = { useFeed: p.useFeed, gpc: g0, gender: p.gender || (ap0 ? "unisex" : ""), age: p.age || (ap0 ? "all ages" : "") };
+    const cur = Object.assign({}, init);
+    const locked = !!(p.r && p.r.sale);
+    const opt = (list) => '<option value="">해당 없음</option>' + list.map((x) => `<option value="${x[0]}">${x[1]}</option>`).join("");
+    const body = `<table class="mtable mtable--form"><tbody>
+      <tr><th>상품</th><td>${UI.esc(p.name)}</td></tr>
+      <tr><th>쇼핑몰 카테고리</th><td>${p.cat ? UI.esc(Store.catPath(p.cat)) : '<span class="muted">분류 미지정</span>'}</td></tr>
+      <tr><th>가격</th><td>${priceText(p)}</td></tr>
+      <tr><th>사용여부</th><td><label class="radio"><input type="radio" name="d-use" value="on" ${cur.useFeed ? "checked" : ""} ${locked ? "disabled" : ""}/> 사용</label> <label class="radio"><input type="radio" name="d-use" value="off" ${cur.useFeed ? "" : "checked"} ${locked ? "disabled" : ""}/> 사용안함</label>${locked ? '<div class="row-hint">판매불가능 상품은 상품 피드 수정 대상에서 제외됩니다.</div>' : ""}</td></tr>
+      <tr><th>페이스북 카테고리</th><td><div class="d-gpc"></div></td></tr>
+      <tr><th>성별</th><td><select class="select d-gender" aria-label="성별">${opt(GENDERS)}</select></td></tr>
+      <tr><th>연령대</th><td><select class="select d-age" aria-label="연령대">${opt(AGES)}</select></td></tr>
+    </tbody></table>`;
+    const m = UI.modal({ title: "상품 카테고리 매칭", size: "md", body, footer: '<button type="button" class="btn btn--line btn--lg" data-act="cancel">취소</button><button type="button" class="btn btn--dark btn--lg" data-act="save">상품 피드 반영</button>' });
+    const gs = m.el.querySelector(".d-gender");
+    const as = m.el.querySelector(".d-age");
+    const dd = UI.dropdown(m.el.querySelector(".d-gpc"), {
+      items, value: cur.gpc, placeholder: "카테고리를 선택해주세요.", minListWidth: 360,
+      onChange: (v) => { cur.gpc = v; if (Store.isApparel(v)) { if (!cur.gender) cur.gender = "unisex"; if (!cur.age) cur.age = "all ages"; } sync(); },
+    });
+    function sync() {
+      const on = cur.useFeed && !locked;
+      const ap = Store.isApparel(cur.gpc);
+      dd.setDisabled(!on);
+      gs.disabled = as.disabled = !(on && ap);
+      gs.value = ap ? cur.gender : "";
+      as.value = ap ? cur.age : "";
+    }
+    m.el.querySelectorAll('[name="d-use"]').forEach((r) => r.addEventListener("change", () => { cur.useFeed = r.value === "on" && r.checked ? true : r.value === "off" && r.checked ? false : cur.useFeed; sync(); }));
+    gs.addEventListener("change", () => (cur.gender = gs.value));
+    as.addEventListener("change", () => (cur.age = as.value));
+    sync();
+    m.el.querySelector('[data-act="cancel"]').addEventListener("click", () => m.close(true));
+    m.el.querySelector('[data-act="save"]').addEventListener("click", async () => {
+      if (locked) { m.close(true); return; }
+      if (cur.useFeed && !cur.gpc) return UI.alert("상품 피드를 사용하려면 페이스북 카테고리를 선택해 주세요.");
+      const changed = ["useFeed", "gpc", "gender", "age"].some((k) => cur[k] !== init[k]);
+      if (changed) Store.saveProductSettings([Object.assign({ id: p.id }, cur)]);
+      await UI.alert("상품 피드에 반영되었습니다.");
+      m.close(true);
+      App.render();
     });
   }
 

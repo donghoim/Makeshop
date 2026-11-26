@@ -24,7 +24,10 @@ const Store = (function () {
       connected: false,
       legacy: false, migrationComplete: false, legacyConnection: null, consentHistory: [],
       fbLogin: "email",       // 'email' | 'phone' — 휴대폰번호 로그인 계정은 이메일 대신 이름 표시
-      ig: true,               // Instagram 연결 여부 (FBE 위저드에서 스킵 시 false)
+      mbe: false,             // MBE 권한 여부 — false: 메이크샵 Meta 계정 연결 팝업(기본) / true: MBE 위저드
+      metaResult: "multi",    // MBE 없음: Meta 로그인 결과 시뮬레이션(시나리오 패널)
+      assets: null,           // MBE 없음 연동 시 선택 자산 {biz,page,ig,catalog,ad,pixel} (ig null = 연결 안 함)
+      ig: true,               // Instagram 연결 여부 (MBE 위저드에서 스킵 시 false)
       assetError: "none",     // 'none' | 'page' | 'pixel' — 자산 조회 실패(확인불가) 시뮬레이션
       domainVerified: false,
       unlinkResult: "success", // 'success' | 'network' | 'auth' — 연결 해제 결과 시뮬레이션
@@ -95,6 +98,26 @@ const Store = (function () {
     if (p.options > 300 || r.editionOver) return "editionOver";
     return null;
   }
+  /** 실서버처럼 해당하는 노출제한 사유를 모두 모은다(첫 번째 사유가 상태 판정 기준) */
+  function restrictionsAll(p) {
+    const r = p.r || {};
+    const out = [];
+    if (!effGpc(p)) out.push("noGpc");
+    if (r.display) out.push("display");
+    if (r.sale) out.push("sale");
+    if (r.soldout) out.push("soldout");
+    if (p.price === 0) out.push("price0");
+    if (r.priceText) out.push("priceText");
+    if (!p.cat) out.push("noCategory");
+    if (p.name.includes("개인결")) out.push("privatePay");
+    if (r.noImage) out.push("noImage");
+    if (r.imageSpec) out.push("imageSpec");
+    if (r.noDesc) out.push("noDesc");
+    if (r.memberOnly) out.push("memberOnly");
+    if (r.loginPrice) out.push("loginPrice");
+    if (p.options > 300 || r.editionOver) out.push("editionOver");
+    return out;
+  }
   function status(p) {
     if (!p.useFeed) return "사용안함";
     if (restriction(p)) return "노출제한";
@@ -103,7 +126,7 @@ const Store = (function () {
   }
   function reason(p) {
     const st = status(p);
-    if (st === "노출제한") return M.restrictReasons.find((x) => x.key === restriction(p)).text;
+    if (st === "노출제한") return restrictionsAll(p).map((k) => M.restrictReasons.find((x) => x.key === k).text).join(" / ");
     if (st === "미승인") return M.rejectReasons[p.reject] || M.rejectReasons.COMMERCE_POLICY_VIOLATION;
     return "";
   }

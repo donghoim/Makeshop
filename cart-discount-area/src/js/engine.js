@@ -55,8 +55,9 @@
   }
 
   function applySeq(base, list) {
-    var rest = base, total = 0;
-    list.forEach(function (c) { var a = rateOf(rest, c); rest -= a; total += a; });
+    var total = 0;
+    /* 같은 종류의 쿠폰·중복 쿠폰은 같은 기준 금액으로 각각 계산, 주문서와 같음 */
+    list.forEach(function (c) { total += rateOf(base, c); });
     return total;
   }
 
@@ -146,10 +147,10 @@
         return ok;
       });
       sel.P[l.id] = s;
-      l.pc = applySeq(l.afterPD, list);
+      l.pc = Math.min(applySeq(l.afterPD, list), l.afterPD);
       l.afterPC = l.afterPD - l.pc;
     });
-    /* 장바구니 쿠폰 계산 (자동 적용은 상품 쿠폰 적용 후 금액 기준) */
+    /* 장바구니 쿠폰 계산 (쿠폰·중복 쿠폰 모두 상품 쿠폰 2종 차감 후 같은 금액 기준, 주문서와 같음) */
     if (state.toggle) autoSelectC(units, coupons, cartType, sel, used);
     var unitResults = {};
     Object.keys(units).forEach(function (k) {
@@ -168,7 +169,7 @@
       sel.C[k] = s;
       var cc = 0;
       applied.forEach(function (c) {
-        var base = cartBaseItems(c, units[k], cartType).reduce(function (sum, l) { return sum + l.afterPC; }, 0) - cc;
+        var base = cartBaseItems(c, units[k], cartType).reduce(function (sum, l) { return sum + l.afterPC; }, 0);
         cc += rateOf(Math.max(0, base), c);
       });
       var goods = units[k].reduce(function (s2, l) { return s2 + l.goods; }, 0);

@@ -8,7 +8,7 @@
    ========================================================================== */
 
 const FbeOAuth = (function () {
-  const APP_ID = "2166377357431297"; // 프로토타입 표기용 mock app id
+  const APP_ID = "YOUR_APP_ID"; // 프로토타입 표기용 더미 값
 
   function overlayRoot() {
     let el = document.getElementById("fbwin-root");
@@ -331,7 +331,7 @@ const FbeOAuth = (function () {
             <a class="fbnewlink">새로 만들기</a>
             <div id="fb-list"></div>
           `;
-          const items = [{ id: "cat1", name: sel.catalog, desc: "카탈로그 #: 876358981474814" }];
+          const items = [{ id: "cat1", name: sel.catalog, desc: "카탈로그 #: " + window.MOCK.account.catalogId }];
           const list = body.querySelector("#fb-list");
           function paint() {
             radioList(list, items, sel.catalogChoice, (id) => {
@@ -528,7 +528,7 @@ const FbeOAuth = (function () {
   }
 
   /* ---------------- controller ---------------- */
-  function open({ onComplete, onCancel }) {
+  function open({ onComplete, onCancel, loginOnly }) {
     const account = window.MOCK.account;
     const adAccount = window.MOCK.adAccount;
     const emailMatch = /\(([^)]+)\)/.exec(account.fbAccountLabel);
@@ -552,7 +552,8 @@ const FbeOAuth = (function () {
       pixelChoice: "pixel1",
     };
 
-    const steps = buildSteps(sel);
+    // loginOnly(MBE 권한 없음): Meta 창은 로그인·권한 동의까지만, 이후는 메이크샵 팝업
+    const steps = loginOnly ? buildSteps(sel).slice(0, 2) : buildSteps(sel);
     let idx = 0;
     const root = overlayRoot();
 
@@ -566,6 +567,9 @@ const FbeOAuth = (function () {
           if (idx < steps.length - 1) {
             idx++;
             paintStep();
+          } else if (loginOnly) {
+            close();
+            if (onComplete) onComplete(sel);
           }
         },
         back: () => {

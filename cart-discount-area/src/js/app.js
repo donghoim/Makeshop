@@ -13,17 +13,20 @@
     return {
       cartType: cartType, preset: opts.preset || 'base', tab: opts.tab || 'normal',
       items: ids.map(function (id) { var it = clone(D.ITEMS[id]); it.checked = !opts.uncheckAll; return it; }),
-      coupons: preset.coupons === 'all' ? D.COUPONS.slice() : [],
+      coupons: preset.coupons === 'all' && opts.smartCoupon !== false ? D.COUPONS.slice() : [],
+      smartCoupon: opts.smartCoupon !== false, /* false=스마트 쿠폰 사용안함: 토글·할인 영역·쿠폰 버튼 미노출(관련 Task) */
       loggedIn: opts.loggedIn !== false, toggle: true, manualSel: { P: {}, C: {} },
       shipBasis: opts.shipBasis || 'before', fold: { goods: false, disc: false }, modal: null, toast: null,
       maxAuto: opts.maxAuto || 'off', orderView: null,
+      /* 최대 할인 계산 한도 초과 시뮬레이션(목업 전용): none=정상, dupFail=중복 쿠폰 제외 재계산 성공, allFail=재계산도 실패 (관련 Task) */
+      calcLimit: opts.calcLimit || 'none', limitAlertShown: false, userToggleOn: false, alert: null,
       skin: opts.skin || 'rw' /* rw=반응형, basic=베이직심플·모던심플(PC) 결제 정보 2칸 배치 */
     };
   }
 
   function couponValue(c) { return c.type === 'rate' ? c.v + '% 할인' : won(c.v) + '원 할인'; }
 
-  function renderItem(l, it) {
+  function renderItem(st, it) {
     return '<div class="c-item" data-id="' + it.id + '">' +
       '<label class="c-chk"><input type="checkbox" data-act="check" data-id="' + it.id + '"' + (it.checked ? ' checked' : '') + ' aria-label="' + esc(it.name) + ' 선택"></label>' +
       '<div class="c-thumb" style="background:' + it.color + '"></div>' +
@@ -31,10 +34,10 @@
       '<div class="c-price"><b>' + won(it.price + it.optAdd) + '원</b>' + (it.listPrice > it.price ? '<s>' + won(it.listPrice) + '원</s>' : '') + '</div></div>' +
       '<div class="c-reserve">적립금 ' + won(it.reserve) + '</div>' +
       '<div class="c-ship">[기본배송]조건 <i>?</i></div>' +
-      '<div class="c-ctrl">' +
+      '<div class="c-ctrl" data-mk="item-ctrl">' +
         '<div class="c-qty"><button data-act="qty" data-id="' + it.id + '" data-d="-1" aria-label="수량 감소">−</button><span>' + it.qty + '</span><button data-act="qty" data-id="' + it.id + '" data-d="1" aria-label="수량 증가">+</button></div>' +
         '<button class="c-btn" data-act="optchange">옵션변경</button>' +
-        '<button class="c-btn line" data-act="pcoupon" data-id="' + it.id + '" data-mk="pcoupon-btn">상품쿠폰</button>' +
+        (st.smartCoupon ? '<button class="c-btn line" data-act="pcoupon" data-id="' + it.id + '" data-mk="pcoupon-btn">상품쿠폰</button>' : '') +
       '</div></div>';
   }
 
@@ -47,18 +50,18 @@
     var html = '<div class="c-listhead"><label class="c-chk" data-mk="chkall"><input type="checkbox" data-act="checkall"' + (allChecked ? ' checked' : '') + '> 전체</label><button class="c-linkbtn" data-act="delsel">선택삭제</button></div>';
     var ct = D.CART_TYPES[st.cartType];
     if (!ct.groups) {
-      st.items.forEach(function (it) { html += renderItem(null, it); });
+      st.items.forEach(function (it) { html += renderItem(st, it); });
     } else {
       ['HQ', 'A'].forEach(function (sp) {
         var its = st.items.filter(function (i) { return i.supplier === sp; });
         if (!its.length) return;
         html += '<div class="c-group" data-group="' + sp + '"><div class="c-group-title">' + D.SHIPPING[sp].label + '</div>';
-        its.forEach(function (it) { html += renderItem(null, it); });
+        its.forEach(function (it) { html += renderItem(st, it); });
         var lines = r.lines.filter(function (l) { return l.supplier === sp; });
         var goods = lines.reduce(function (s, l) { return s + l.goods; }, 0);
         var fee = r.groupShip[sp] || 0;
         html += '<div class="c-group-sum" data-mk="group-sum">' + won(goods) + '원 + 배송비 ' + won(fee) + '원 <b>총 합계 금액 ' + won(goods + fee) + '원</b></div>';
-        html += '<div class="c-group-foot">' + (ct.unit === 'supplier' ? '<button class="c-btn dark lg" data-act="ccoupon" data-key="' + sp + '" data-mk="ccoupon-group">장바구니 쿠폰</button>' : '') + '</div></div>';
+        html += '<div class="c-group-foot">' + (ct.unit === 'supplier' && st.smartCoupon ? '<button class="c-btn dark lg" data-act="ccoupon" data-key="' + sp + '" data-mk="ccoupon-group">장바구니 쿠폰</button>' : '') + '</div></div>';
       });
     }
     return html + renderBottom(st, r);
@@ -67,9 +70,9 @@
   function renderBottom(st, r) {
     var ct = D.CART_TYPES[st.cartType];
     var btns = '<button class="c-btn lg" data-act="estimate">견적서 출력</button>';
-    if (st.tab === 'normal' && ct.unit === 'all') btns += '<button class="c-btn dark lg" data-act="ccoupon" data-key="ALL" data-mk="ccoupon-all">장바구니 쿠폰</button>';
+    if (st.tab === 'normal' && ct.unit === 'all' && st.smartCoupon) btns += '<button class="c-btn dark lg" data-act="ccoupon" data-key="ALL" data-mk="ccoupon-all">장바구니 쿠폰</button>';
     return '<div class="c-bottom"><ul class="c-notes" data-mk="notes"><li>지역별 배송정책에 따라 배송비가 변동될 수 있습니다.</li>' +
-      (st.tab === 'normal' && st.loggedIn ? '<li>김메샵님은 일반회원입니다.</li>' : '') + '</ul><div class="c-bottom-btns">' + btns + '</div></div>';
+      (st.tab === 'normal' && st.loggedIn ? '<li>김메샵님은 일반회원입니다.</li>' : '') + '</ul><div class="c-bottom-btns" data-mk="bottom-btns">' + btns + '</div></div>';
   }
 
   function sub(lbl, amt, mk, note) {
@@ -85,14 +88,15 @@
     }
     var disabled = !r.applicable;
     var on = st.toggle && !disabled;
-    var h = '<div class="c-paybox" data-mk="paybox"><div class="c-payhead"><h3>결제 정보</h3>' +
-      '<button class="c-toggle" role="switch" aria-checked="' + on + '" data-act="toggle" data-mk="toggle"' + (disabled ? ' disabled' : '') + '>최대 할인 적용 <span class="sw"></span></button></div>';
+    var h = '<div class="c-paybox" data-mk="paybox"><div class="c-payhead"><h3>결제 정보</h3>' + (!st.smartCoupon ? '</div>' :
+      '<button class="c-toggle" role="switch" aria-checked="' + on + '" data-act="toggle" data-mk="toggle"' + (disabled ? ' disabled' : '') + '>최대 할인 적용 <span class="sw"></span></button></div>');
     /* 베이직심플·모던심플(PC): 총 상품 금액(왼쪽)·총 할인 금액(오른쪽) 2칸. 총 할인 금액 영역이 없으면 총 상품 금액을 오른쪽 칸에 고정 */
-    h += '<div class="c-sumgrid' + (r.showDisc ? '' : ' no-disc') + '" data-mk="sumgrid">';
+    var showDisc = r.showDisc && st.smartCoupon;
+    h += '<div class="c-sumgrid' + (showDisc ? '' : ' no-disc') + '" data-mk="sumgrid">';
     h += '<div data-mk="goods"><div class="c-row main"><span>총 상품 금액<button class="c-fold' + (st.fold.goods ? ' closed' : '') + '" data-act="fold" data-k="goods" data-mk="fold" aria-label="총 상품 금액 하위 항목 ' + (st.fold.goods ? '펼치기' : '접기') + '">︿</button></span><span>' + won(r.totalGoods) + '원</span></div>';
     if (!st.fold.goods) h += sub('상품 금액', won(r.goodsSum) + '원') + sub('배송비', won(r.ship) + '원');
     h += '</div>';
-    if (r.showDisc) {
+    if (showDisc) {
       h += '<div data-mk="disc"><div class="c-row main minus"><span>총 할인 금액<button class="c-fold' + (st.fold.disc ? ' closed' : '') + '" data-act="fold" data-k="disc" aria-label="총 할인 금액 하위 항목 ' + (st.fold.disc ? '펼치기' : '접기') + '">︿</button></span><span class="amt">' + won(-r.totalDisc) + '원</span></div>';
       if (!st.fold.disc) {
         h += '<div data-mk="disc-sub">';
@@ -131,6 +135,7 @@
       '<div class="c-msec" data-mk="m-reg" style="margin-top:0"><h5>쿠폰 등록</h5><div class="c-reg"><input placeholder="쿠폰 번호 입력" data-act="m-code" value="' + esc(m.code || '') + '"' + (m.codeErr ? ' class="err"' : '') + '><button class="c-btn dark lg" data-act="m-reg">등록</button></div>' + (m.codeErr ? '<div class="c-reg-msg">' + m.codeErr + '</div>' : '') + '</div>' +
       '<div class="c-msec" data-mk="m-single"><h5>적용 쿠폰 선택</h5>' +
       '<label class="c-cp"><input type="radio" name="cp-radio" data-act="m-single" value=""' + (!m.single ? ' checked' : '') + '><span class="nm" style="grid-column:2/4">쿠폰 적용 안함</span></label>';
+    if (!lists.singles.length && !lists.dups.length) h += '<div class="c-nocp" data-mk="m-empty">사용 가능한 쿠폰이 없습니다.</div>';
     lists.singles.forEach(function (e) { h += cpRow(e, 'radio'); });
     h += '</div><div class="c-msec" data-mk="m-dup"><h5>적용 중복 쿠폰 선택</h5>';
     if (!lists.dups.length) h += '<div class="c-nocp">적용 가능한 중복 쿠폰이 없습니다.</div>';
@@ -141,6 +146,17 @@
     h += '</div><ul class="c-mnotes" data-mk="m-notes"><li>쿠폰 별 결제수단이 다를 경우 쿠폰이용 및 결제수단이 제한되니 유의하여 사용해주세요.</li><li>쿠폰은 조건에 따라 적용이 되지 않을 수 있습니다.</li><li>적용불가 쿠폰은 마이페이지 - 보유쿠폰에서 상세조건 확인이 가능합니다.</li></ul>' +
       '<button class="c-apply" data-act="m-apply" data-mk="m-apply">쿠폰적용</button></div></div>';
     return h;
+  }
+
+  /* 얼럿(실제 화면은 브라우저 기본 알림창, 목업은 레이어로 표시) */
+  var LIMIT_MSG = {
+    dupFail: '최대 할인 금액을 자동으로 계산하지 못했습니다.\n일반 쿠폰은 자동 적용되었으며, 중복 쿠폰은 직접 선택하여 적용해 주세요.',
+    allFail: '최대 할인 금액을 자동으로 계산하지 못했습니다.\n쿠폰을 직접 선택하여 적용해 주세요.'
+  };
+  function renderAlert(st) {
+    var a = st.alert; if (!a) return '';
+    return '<div class="c-dim c-alert-dim"><div class="c-alert" role="alertdialog" aria-modal="true" data-mk="' + a.mk + '">' +
+      '<p>' + esc(a.text).replace(/\n/g, '<br>') + '</p><button class="c-apply" data-act="a-ok">확인</button></div></div>';
   }
 
   /* 주문하기 → 주문서 초기 적용 쿠폰(목업). 쿠폰 기본 설정 > 최대 할인 자동 적용 값으로 판정, 장바구니 토글 상태는 판정에 쓰지 않음(POL-052) */
@@ -193,9 +209,24 @@
     function measure() { root.classList.toggle('is-mobile', root.clientWidth < 768); }
     if (g.ResizeObserver) new ResizeObserver(measure).observe(root);
 
+    /* 최대 할인 계산 한도 초과(POL-062~064): 중복 쿠폰 제외 재계산 → 성공 시 일반 쿠폰 적용, 실패 시 쿠폰 미적용. 두 경우 모두 토글 OFF.
+       얼럿은 장바구니 진입당 1회(자동 재계산 시 반복 없음), 고객이 토글을 직접 ON으로 바꿔 실패하면 다시 노출 */
+    function limitCheck() {
+      if (st.calcLimit === 'none' || !st.toggle || !st.smartCoupon || st.tab !== 'normal' || !st.loggedIn || !st.coupons.length) return;
+      if (!E.compute(st).applicable) return;
+      var userTry = st.userToggleOn; st.userToggleOn = false;
+      if (st.calcLimit === 'dupFail') {
+        var rr = E.compute(Object.assign({}, st, { coupons: st.coupons.filter(function (c) { return !c.dupType; }), toggle: true }));
+        st.manualSel = clone(rr.sel);
+      } else st.manualSel = { P: {}, C: {} };
+      st.toggle = false;
+      if (userTry || !st.limitAlertShown) { st.alert = { mk: 'limit-alert', text: LIMIT_MSG[st.calcLimit] }; st.limitAlertShown = true; }
+    }
+
     function render() {
       root.classList.toggle('skin-basic', st.skin === 'basic');
       measure();
+      limitCheck();
       r = E.compute(st);
       if (!st.toggle) { st.manualSel = r.sel; }
       var normalCount = st.items.length;
@@ -205,7 +236,7 @@
         '<div class="c-tabs" role="tablist" data-mk="tabs"><button role="tab" data-act="tab" data-tab="normal" class="' + (st.tab === 'normal' ? 'on' : '') + '">일반구매<em>(' + normalCount + ')</em></button><button role="tab" data-act="tab" data-tab="subs" class="' + (st.tab === 'subs' ? 'on' : '') + '">정기배송<em>(0)</em></button></div>' +
         '<div class="c-body"><div class="c-list">' + (st.tab === 'subs' ? '<div class="c-listhead"><span></span><span></span></div><div class="c-empty">장바구니에 담긴 상품이 없습니다.</div>' + renderBottom(st, r) : renderList(st, r)) + '</div>' +
         '<aside class="c-pay">' + renderPay(st, r) + '</aside></div></div>' +
-        renderModal(st, r) + renderOrder(st) + (st.toast ? '<div class="c-toast" role="status">' + esc(st.toast) + '</div>' : '');
+        renderModal(st, r) + renderOrder(st) + renderAlert(st) + (st.toast ? '<div class="c-toast" role="status">' + esc(st.toast) + '</div>' : '');
       if (opts.onRender) opts.onRender(st, r);
     }
 
@@ -235,10 +266,13 @@
         case 'tab': st.tab = t.getAttribute('data-tab'); render(); break;
         case 'qty': st.items.forEach(function (i) { if (i.id === id) i.qty = Math.max(1, i.qty + +t.getAttribute('data-d')); }); render(); break;
         case 'delsel': st.items = st.items.filter(function (i) { return !i.checked; }); render(); break;
-        case 'toggle': st.toggle = !st.toggle; st.manualSel = { P: {}, C: {} }; render(); break;
+        case 'toggle': st.toggle = !st.toggle; st.userToggleOn = st.toggle; st.manualSel = { P: {}, C: {} }; render(); break;
         case 'fold': var k = t.getAttribute('data-k'); st.fold[k] = !st.fold[k]; render(); break;
-        case 'pcoupon': openModal('P', id); break;
-        case 'ccoupon': openModal('C', t.getAttribute('data-key')); break;
+        case 'pcoupon': case 'ccoupon':
+          if (!st.loggedIn) { st.alert = { mk: 'member-alert', text: '회원만 사용가능합니다.' }; render(); break; } /* 비회원: 주문서와 같은 안내(관련 Task QA 확인) */
+          if (act === 'pcoupon') openModal('P', id); else openModal('C', t.getAttribute('data-key'));
+          break;
+        case 'a-ok': st.alert = null; render(); break;
         case 'm-close': case 'm-dim': st.modal = null; render(); break;
         case 'm-apply': applyModal(); break;
         case 'm-reg':
@@ -260,7 +294,7 @@
       else if (act === 'm-single') { st.modal.single = t.value || null; var c = t.value ? E.byId(t.value) : null; if (c && !c.dupAllowed) st.modal.dups = []; render(); }
       else if (act === 'm-dup') { var d = st.modal.dups; if (t.checked) d.push(t.value); else d.splice(d.indexOf(t.value), 1); render(); }
     });
-    root.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && (st.modal || st.orderView)) { st.modal = null; st.orderView = null; render(); } });
+    root.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && (st.modal || st.orderView || st.alert)) { st.modal = null; st.orderView = null; st.alert = null; render(); } });
 
     render();
     return {

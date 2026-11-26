@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>옵션코드 목업 · 메이크샵 관리자</title>
+<title>옵션코드 목업 · 메이크샵 관리자·공급자</title>
 <link rel="stylesheet" href="src/css/style.css">
 </head>
 <body>
-<div class="demo"><b>옵션코드 목업 v0.2</b><span>원본 요청 · 2026-11-13 개발 검토 결과 반영 · 예시 데이터는 새로고침하면 초기화됩니다</span><span class="sp"></span><button type="button" data-act="reset">처음으로</button></div>
+<div class="demo"><b>옵션코드 목업 v0.2</b><span>원본 요청 · 관리자·공급자 시스템 · 예시 데이터는 새로고침하면 초기화됩니다</span><span class="sp"></span><span class="sysbtn"><button type="button" data-act="sys" data-sys="admin">관리자 화면</button><button type="button" data-act="sys" data-sys="prov">공급자 화면</button></span><button type="button" data-act="reset">처음으로</button></div>
+<div id="sys-admin">
 <header class="topbar">
   <span class="fav">등록된 스마트 폴더가 없습니다. 메뉴 우측의 ★를 클릭하여 자주 사용하는 메뉴를 등록해주세요. <span class="star">⭐ 설정</span></span>
   <span class="sp"></span><span class="acct">네오테스트17 ▾ &nbsp;&nbsp; 고객센터 ▾</span><input class="q" aria-label="메뉴 검색">
@@ -26,6 +27,32 @@
   </nav>
   <main class="content" id="main"></main>
   <aside class="quick" aria-hidden="true"><div>Q</div><div>새창띄우기</div><div>개인결제창</div><div>링크도우미</div><div>디자인문의</div><div>IP 확인</div></aside>
+</div>
+</div>
+<!-- 공급자 시스템(/provider) 화면 기준 -->
+<div id="sys-prov" class="pv" hidden>
+<header class="pv-top"><span class="pv-logo"><b>MakeShop</b>° 공급자시스템</span><span class="pv-site">⌂ demoshop01.makeshop.co.kr</span><span class="pv-site">♙ 코튼하우스 (cottonhouse)</span><span class="pv-bar"></span><span class="pv-link">로그인 추가인증</span><span class="pv-link">관리자 메인보기</span><span class="pv-link">내 쇼핑몰 가기</span><span class="pv-out">로그아웃</span></header>
+<div class="pv-layout">
+  <nav class="pv-lnb" aria-label="공급자 메뉴">
+    <h2>공급자시스템</h2>
+    <div class="pv-m">메인 화면</div>
+    <div class="pv-m">기본 설정</div>
+    <div class="pv-m on">상품 관리</div>
+    <ul>
+      <li><a href="#p-reg" data-nav="p-reg">판매상품 신규 등록</a></li>
+      <li><a href="#p-list" data-nav="p-list">판매상품 수정/삭제 관리</a></li>
+      <li><a data-act="noop">등록상품 이동/복사/삭제</a></li>
+      <li><a data-act="noop">판매상품 키워드 검색</a></li>
+      <li><a data-act="noop">상품일반정보 일괄수정</a></li>
+      <li><a data-act="noop">판매상품 엑셀 등록/수정</a></li>
+    </ul>
+    <div class="pv-m">주문 관리</div>
+    <div class="pv-m">정산 관리</div>
+    <div class="pv-m">공급자 쿠폰</div>
+    <div class="pv-qs"><b>상품 검색</b><select><option>상품명</option><option>키워드</option></select><input aria-label="빠른 상품 검색"><button type="button" data-act="noop">검색</button></div>
+  </nav>
+  <main class="pv-content" id="pmain"></main>
+</div>
 </div>
 <div id="pop"></div>
 <div id="toast" class="toast" hidden></div>

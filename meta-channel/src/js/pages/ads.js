@@ -4,7 +4,7 @@
    ========================================================================== */
 const AdsPage = (function () {
   const SIZES = [20, 30, 50, 70, 100];
-  const PERIODS = [["today", "오늘"], ["yesterday", "어제"], ["7d", "7일"], ["30d", "1개월"], ["month", "이번 달"], ["custom", "직접설정"]];
+  const PERIODS = [["today", "오늘"], ["yesterday", "어제"], ["7d", "7일"], ["30d", "1개월"], ["month", "이번 달"], ["custom", "직접 설정"]];
   /* 항목 정의 (7-4-7) */
   const COLS = {
     campaign_name: { label: "캠페인명", desc: "Meta 광고 관리자에 등록된 캠페인 이름", fixed: true },
@@ -118,7 +118,7 @@ const AdsPage = (function () {
     root.appendChild(
       App.banner(
         "광고 관리",
-        "Meta 광고 운영 상태와 주요 정보를 확인하는 공간입니다. 연결된 광고 계정 정보부터 광고 상태, 주요 성과 정보를 확인할 수 있으며, Meta 광고 관리자와 연계하여 광고 운영을 이어갈 수 있습니다.<br>단순 계정 연결 상태가 아닌 실제 광고 운영 현황 중심으로 정보를 제공합니다."
+        "Meta 광고 운영 상태와 주요 정보를 확인하는 공간입니다. 연결된 광고 계정 정보부터 광고 상태, 주요 성과 정보를 확인할 수 있으며, Meta 광고 관리자와 연계하여 광고 운영을 이어갈 수 있습니다.<br>단, 계정 연동 상태가 아닌 실제 광고 운영 현황 상세는 정보로 제공합니다."
       )
     );
     root.appendChild(accountSection());
@@ -138,12 +138,13 @@ const AdsPage = (function () {
     const act = ad.id.replace(/^act_/, "");
     const stCls = { 활성: "pill--blue", 비활성: "pill--gray", 차단: "pill--red", 미결제: "pill--line", 펜딩: "pill--dark-line" }[s.ads.status];
     const body = `<dl class="kv">
-      <div class="kv__row"><dt>광고 계정명</dt><dd>${UI.esc(ad.name)} (${ad.id})</dd><dd class="kv__link"><a class="ext" data-ext="결제 수단 관리" data-url="https://adsmanager.facebook.com/adsmanager/manage/billing_payments?act=${act}&business_id=${a.businessId}">결제 수단 관리 ${UI.icon.ext}</a></dd></div>
+      <div class="kv__row"><dt>광고 계정명</dt><dd>${UI.esc(ad.name)}<span class="muted">(${ad.id})</span></dd><dd class="kv__link"><a class="ext" data-ext="광고 계정 바로가기" data-url="https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${act}&business_id=${a.businessId}">광고 계정 바로가기 ${UI.icon.ext}</a></dd></div>
       <div class="kv__row"><dt>계정 상태 ${UI.qmark("adStatus")}</dt><dd><span class="pill ${stCls}">${s.ads.status}</span></dd><dd class="kv__link"><a class="ext" data-ext="계정 상태 확인" data-url="https://adsmanager.facebook.com/adsmanager/manage/accounts?act=${act}&business_id=${a.businessId}">계정 상태 확인 ${UI.icon.ext}</a></dd></div>
-      <div class="kv__row"><dt>이번 달 광고 지출</dt><dd>${UI.fmt(ad.monthSpend)}</dd></div>
+      <div class="kv__row"><dt>이번 달 광고 지출</dt><dd>${UI.fmt(ad.monthSpend)}원</dd><dd class="kv__link"><a class="ext" data-ext="결제 수단 설정" data-url="https://adsmanager.facebook.com/adsmanager/manage/billing_payments?act=${act}&business_id=${a.businessId}">결제 수단 설정 ${UI.icon.ext}</a></dd></div>
     </dl>`;
-    const el = App.section("광고 계정 정보", "", body);
+    const el = App.section("광고 계정 정보", `<button type="button" class="btn btn--line btn--sm" data-act="setting">설정</button>`, body);
     ConnectPage.bindExt(el);
+    el.querySelector('[data-act="setting"]').addEventListener("click", () => App.openWizard(false));
     return el;
   }
 
@@ -179,10 +180,10 @@ const AdsPage = (function () {
         ${card("노출수", UI.fmt(cur.imp), pct(cur.imp, pv.imp))}
         ${card("클릭수", UI.fmt(cur.clk), pct(cur.clk, pv.clk))}
         ${card("CTR", ctr == null ? "-" : ctr.toFixed(2) + "%", ctr != null && pctr ? pct(ctr, pctr) : null)}
-        ${card("전환(구매)", UI.fmt(cur.buy), pct(cur.buy, pv.buy))}
-        ${card("광고지출", UI.fmt(cur.spend), pct(cur.spend, pv.spend), `<div class="kpi__roas">ROAS <b class="${roasCls(roas)}">${roasTxt(roas)}</b></div>`)}
+        ${card("전환 (구매)", UI.fmt(cur.buy), pct(cur.buy, pv.buy))}
+        ${card("광고 지출", UI.fmt(cur.spend) + "원", pct(cur.spend, pv.spend), `<div class="kpi__roas">ROAS <b class="${roasCls(roas)}">${roasTxt(roas)}</b></div>`)}
       </div>
-      <p class="note note--right">${UI.icon.info}<span>성과 데이터는 Meta Marketing API 기준이며 반영까지 최대 1일 이상 소요될 수 있습니다.</span><a class="ext" data-ext="광고 관리자 바로가기" data-url="https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${window.MOCK.adAccount.id.replace(/^act_/, "")}&business_id=${window.MOCK.account.businessId}">광고 관리자 바로가기 ${UI.icon.ext}</a></p>
+      <p class="note note--right">${UI.icon.info}<span>성과 데이터는 Meta Marketing API 기준이며 반영까지 최대 1일 이상 소요될 수 있습니다. 정확한 데이터는 Meta 광고 관리자에서 확인하세요.</span><a class="ext" data-ext="광고 관리자 바로가기" data-url="https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${window.MOCK.adAccount.id.replace(/^act_/, "")}&business_id=${window.MOCK.account.businessId}">광고 관리자 바로가기 ${UI.icon.ext}</a></p>
       <div class="table-wrap"><table class="table table--camp">
         <thead><tr>${cols.map((k) => `<th class="${k === "campaign_name" ? "th-left" : ""}">${COLS[k].label}</th>`).join("")}</tr></thead>
         <tbody>${rows.length ? rows.map((a) => `<tr>${cols.map((k) => `<td class="${k === "campaign_name" ? "td-left" : ""}">${value(k, a)}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${cols.length}" class="table__empty">표시할 캠페인이 없습니다.</td></tr>`}</tbody>
@@ -228,7 +229,7 @@ const AdsPage = (function () {
       <div class="dual__box"><div class="dual__title">선택한 타이틀 목록</div><label class="dual__search">${UI.icon.search}<input type="text" placeholder="검색어를 입력해 주세요." data-q="R"/></label><ul class="dual__list" data-list="R"></ul></div>
       <div class="dual__order"><button type="button" class="btn btn--gray btn--icon" data-o="top" aria-label="최상단 이동">⇈</button><button type="button" class="btn btn--gray btn--icon" data-o="up" aria-label="위로 이동">↑</button><button type="button" class="btn btn--gray btn--icon" data-o="down" aria-label="아래로 이동">↓</button><button type="button" class="btn btn--gray btn--icon" data-o="bottom" aria-label="최하단 이동">⇊</button></div>
     </div>`;
-    const m = UI.modal({ title: "목록 타이틀 양식 관리", size: "lg", cls: "modal--cols", body, footer: '<button type="button" class="btn btn--line btn--lg" data-act="reset">초기화</button><button type="button" class="btn btn--dark btn--lg" data-act="save">저장</button>' });
+    const m = UI.modal({ title: "목록 타이틀 항목 설정", size: "lg", cls: "modal--cols", body, footer: '<button type="button" class="btn btn--line btn--lg" data-act="reset">초기화</button><button type="button" class="btn btn--dark btn--lg" data-act="save">저장</button>' });
     const L = m.el.querySelector('[data-list="L"]');
     const R = m.el.querySelector('[data-list="R"]');
     function li(k, side) {
@@ -300,7 +301,14 @@ const AdsPage = (function () {
     function paint() {
       el.querySelectorAll(".seg[data-k]").forEach((g) => g.querySelectorAll("button").forEach((b) => b.classList.toggle("is-active", draft[g.dataset.k] === b.dataset.v)));
     }
-    el.querySelectorAll(".seg[data-k] button").forEach((b) => b.addEventListener("click", () => { draft[b.parentElement.dataset.k] = b.dataset.v; paint(); }));
+    el.querySelectorAll(".seg[data-k] button").forEach((b) => b.addEventListener("click", async () => {
+      const k = b.parentElement.dataset.k;
+      if (k === "capi" && b.dataset.v === "off" && draft.capi !== "off") {
+        const ok = await UI.confirm("`사용안함`으로 변경 시, 메이크샵과 Meta 서버간 연결하여 측정되는 이벤트 성과가 수집되지 않습니다.\n변경하시겠습니까?");
+        if (!ok) return;
+      }
+      draft[k] = b.dataset.v; paint();
+    }));
     el.querySelector('[data-act="save"]').addEventListener("click", async () => {
       Object.assign(s.ads, draft);
       Store.save();

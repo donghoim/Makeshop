@@ -9,7 +9,8 @@
   let idc = 1000;
   const nid = (p) => p + (++idc);
   const clone = (v) => JSON.parse(JSON.stringify(v));
-  const pad = (n) => String(n).padStart(9, '0'); // 순번 9자리, 0 채움. 999999999를 넘으면 자릿수가 늘어납니다.
+  // 순번: 상품번호와 합쳐 18자리가 되도록 앞에 0을 채웁니다. 18자리를 넘으면 0 없이 그대로 붙이고 자르지 않습니다.
+  const pad = (n, uid) => String(n).padStart(Math.max(0, 18 - String(uid).length), '0');
   const seqOf = (code) => (code ? Number(String(code).split('-').pop()) : Infinity);
   const splitList = (t) => String(t || '').split(',').map((s) => s.trim()).filter(Boolean);
   const now = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
@@ -43,7 +44,7 @@
   // 조합옵션 재조합: 조합에 쓰는 옵션명 구성이 같으면 같은 조합(옵션값 id 묶음)의 행과 옵션코드를 유지합니다.
   // orig(팝업을 열 때의 상태)를 함께 보므로 저장 전에 지웠다 다시 만든 조합도 원래 행·코드를 되살립니다.
   // keep: 재조합 확인창 선택. true(기존 데이터 유지)는 같은 조합의 재고·상태·관리코드 등을 유지하고,
-  // false(초기화)는 같은 조합도 재고 0·상태 판매로 초기화합니다. 옵션코드는 어느 쪽이든 유지합니다.
+  // false(초기화)는 같은 조합도 재고 0·상태 판매로 초기화합니다. 옵션코드와 주문은 어느 쪽이든 유지합니다.
   // 옵션가격은 어느 쪽이든 옵션 설정에 입력한 값으로 다시 계산합니다.
   const RESET = { stock: 0, status: '판매', stop: 0, mcode: '', memo: '' };
   function recombine(base, orig, keep) {
@@ -84,7 +85,9 @@
   // 개별옵션 구성: 개별 옵션값마다 1행, 같은 옵션값 id는 기존 행 유지.
   const pairOf = (name, value) => name + '\u0001' + value;
   const indivPairs = (opts) => opts.filter((o) => o.use !== 'N').flatMap((o) => o.vals.map((v) => pairOf(o.name, v.text)));
-  function composeIndiv(indiv, origRows) {
+  // keep: 재조합 확인창 선택. false(초기화)면 같은 옵션도 재고 0·상태 판매로 바꾸고 옵션코드는 유지합니다.
+  function composeIndiv(indiv, origRows, keep) {
+    if (keep === undefined) keep = true;
     const pairs = indivPairs(indiv.opts);
     // 서로 다른 개별옵션 항목이라도 옵션명·옵션값이 같으면 같은 판매 단위가 되므로 막습니다(POL-045).
     if (new Set(pairs).size !== pairs.length) throw Error('같은 개별 옵션명과 옵션값이 중복되었습니다. 옵션명이나 옵션값을 확인해 주세요.');
@@ -95,7 +98,7 @@
       const same = (r) => r.name === o.name && r.value === v.text && !used.has(r.id);
       const old = indiv.rows.find(same) || (origRows || []).find(same);
       if (old) used.add(old.id);
-      rows.push(old ? { ...old, key, name: o.name, value: v.text } : { id: nid('i'), key, name: o.name, value: v.text, price: v.price || 0, stock: 0, status: '판매', code: '' });
+      rows.push(old ? { ...old, key, name: o.name, value: v.text, price: v.price || 0, ...(keep ? {} : { stock: 0, status: '판매' }) } : { id: nid('i'), key, name: o.name, value: v.text, price: v.price || 0, stock: 0, status: '판매', code: '' });
     }));
     if (!rows.length) throw Error('개별 옵션명과 옵션값을 입력해 주세요.');
     return { ...indiv, rows, composed: pairs };
@@ -122,20 +125,15 @@
     return h;
   }
 
-  // 옵션코드가 있는 행은 순번 오름차순, 없는 행은 뒤에 원래 순서대로.
-  function sortByCode(rows) {
-    return rows.map((r, i) => ({ r, i })).sort((a, b) => (seqOf(a.r.code) - seqOf(b.r.code)) || (a.i - b.i)).map((x) => x.r);
-  }
-
   const kindOf = (p) => (p.optionUse === 'H' ? 'hybrid' : p.optionUse === 'Y' && p.mode === 'combo' ? 'combo' : 'simple');
   const typeSig = (p) => p.optionUse + (p.optionUse === 'Y' ? ':' + p.mode : '');
-  function issue(p) { p.maxSeq = (p.maxSeq || 0) + 1; return 'M' + p.uid + '-' + pad(p.maxSeq); }
+  function issue(p) { p.maxSeq = (p.maxSeq || 0) + 1; return 'M' + p.uid + '-' + pad(p.maxSeq, p.uid); }
 
   // 코드가 없는 판매 단위에 번호를 부여합니다. 다음 번호는 이 상품에서 쓴 가장 큰 번호 + 1입니다(지운 번호 재사용 없음). 보정 전 상품(assigned=false)은 발급하지 않습니다.
   function assign(p) {
     if (!p.assigned) return p;
     const kind = kindOf(p);
-    if (kind === 'combo') sortByCode(p.base.rows).forEach((r) => { if (!r.code) r.code = issue(p); });
+    if (kind === 'combo') p.base.rows.forEach((r) => { if (!r.code) r.code = issue(p); });
     if (kind === 'simple' && !p.simple.code) p.simple.code = issue(p);
     if (kind === 'hybrid') p.hybrid.groups.forEach((g) => g.values.forEach((v) => { if (!v.code) v.code = issue(p); }));
     if (p.indivUse === 'Y') p.indiv.rows.forEach((r) => { if (!r.code) r.code = issue(p); });
@@ -194,6 +192,6 @@
   const emptyProduct = () => ({ uid: null, name: '', price: '', stock: 0, state: 'draft', assigned: true, maxSeq: 0, optionUse: 'N', mode: 'combo',
     base: { opts: [], sig: '', heads: [], rows: [] }, simple: { code: '' }, hybrid: { stockUse: 'Y', groups: [] }, indivUse: 'N', indiv: { opts: [], rows: [] } });
 
-  return { clone, nid, splitList, setOptionValues, recombine, needsRecombine, composeIndiv, needsRecompose, restoreHybrid, sortByCode, kindOf, assign, validate, commit, codesOf, seqOf,
+  return { clone, nid, splitList, setOptionValues, recombine, needsRecombine, composeIndiv, needsRecompose, restoreHybrid, kindOf, assign, validate, commit, codesOf, seqOf,
     newOpt, newIndivOpt, newGroup, newHybridValue, emptyProduct };
 });

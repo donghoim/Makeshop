@@ -12,9 +12,9 @@ const ConnectPage = (function () {
         App.emptyState({
           title: "페이스북부터 인스타그램까지,<br>한 곳에서 간편하게 관리하세요.",
           desc: "한 번의 로그인으로 필요한 채널을 빠르고 안전하게 연동할 수 있습니다.",
-          btn: "Facebook Business Extension 시작하기",
-          fbIcon: true,
-          note: "FBE(Facebook Business Extension)를 이용하면 Facebook 페이지 연결, 비즈니스 관리자 연결, 광고 계정, 픽셀, 카탈로그 등을 한 번에 설정할 수 있습니다.",
+          btn: s.mbe ? "Meta Business Extension 시작하기" : "Meta 계정 연동하기",
+          fbIcon: !!s.mbe,
+          note: s.mbe ? "Meta Business Extension을 이용하면 Facebook 페이지 연결, 비즈니스 관리자 연결, 광고 계정, 픽셀, 카탈로그 등을 한 번에 설정할 수 있습니다." : "Meta 계정으로 로그인해 비즈니스, 페이지, 카탈로그, 광고 계정, 픽셀을 연결할 수 있습니다.",
           onClick: App.startFbe,
         })
       );
@@ -23,7 +23,7 @@ const ConnectPage = (function () {
     root.appendChild(
       App.banner(
         "연결 관리",
-        "Meta 비즈니스 기능 사용을 위해 필요한 계정을 연결하는 공간입니다. 페이스북 FBE(Facebook Business Extension) 로그인을 통해 Facebook 페이지, 광고 계정, 픽셀, 제품 카탈로그, Commerce Manager 등을<br>한 번에 연동할 수 있습니다. 연결 완료 후에는 상품 연동부터 광고 성과 측정 등 Meta 관련 기능을 메이크샵에서 통합 관리할 수 있으며, 현재 연결된 계정 및 권한 상태도 함께 확인할 수 있습니다."
+        "Meta 비즈니스 기능 사용을 위해 필요한 계정을 연결하는 공간입니다. " + (s.mbe ? "Meta Business Extension 로그인을 통해 Facebook 페이지, 광고 계정, 픽셀, 제품 카탈로그, Commerce Manager 등을<br>한 번에 연동할 수 있습니다." : "Meta 계정으로 로그인해 비즈니스, 페이지, 카탈로그, 광고 계정, 픽셀을 연결할 수 있습니다.") + " 연결 완료 후에는 상품 연동부터 광고 성과 측정 등 Meta 관련 기능을 메이크샵에서 통합 관리할 수 있으며, 현재 연결된 계정 및 권한 상태도 함께 확인할 수 있습니다."
       )
     );
     root.appendChild(assetSection());
@@ -38,32 +38,45 @@ const ConnectPage = (function () {
     const a = A();
     const bid = a.businessId;
     const fail = (key) => s.assetError === key;
-    const failCell = `<span class="pill pill--red">확인불가</span><span class="row-hint">자산 조회에 실패했습니다(권한 부족·토큰 만료 등). [설정]에서 재연동해 주세요.</span>`;
+    const failCell = `<span class="pill pill--red">확인불가</span><span class="row-hint">자산 조회에 실패했습니다(권한 부족·토큰 만료 등). [수정]에서 재연동해 주세요.</span>`;
     const rows = [
-      ["페이스북 계정", `${UI.esc(s.fbLogin === "phone" ? a.fbName : a.fbEmail)} <span class="pill pill--blue">연결됨</span>`, null],
+      ["페이스북 계정", `${UI.esc(s.fbLogin === "phone" ? a.fbName : a.fbName + " (" + a.fbEmail + ")")} <span class="pill pill--blue">연결중</span>`, null],
       ["비즈니스 관리자", UI.esc(a.businessManagerName), ["비즈니스 관리자 바로가기", `https://business.facebook.com/settings/info?business_id=${bid}`]],
       ["페이지", fail("page") ? failCell : UI.esc(a.pageName), fail("page") ? null : ["페이지 바로가기", `https://www.facebook.com/${a.pageId}`]],
       ["픽셀 정보", fail("pixel") ? failCell : `픽셀 ID : ${a.pixelId}`, fail("pixel") ? null : ["이벤트 관리자 바로가기", `https://business.facebook.com/events_manager2/list/pixel/${a.pixelId}/overview?business_id=${bid}`]],
       ["인스타그램 계정", s.ig ? "@" + UI.esc(a.instagramUsername) : '<span class="pill pill--gray">미연결</span>', s.ig ? ["인스타그램 설정 바로가기", `https://business.facebook.com/settings/instagram-account-v2s?business_id=${bid}`] : null],
     ];
+    if (!s.mbe) {
+      const as = s.assets || {};
+      const nm = (v, fb) => UI.esc(v ? v.name : fb);
+      rows.splice(1, rows.length - 1,
+        ["비즈니스", nm(as.biz, a.businessManagerName), ["비즈니스 설정 바로가기", `https://business.facebook.com/settings/info?business_id=${bid}`]],
+        ["페이지", fail("page") ? failCell : nm(as.page, a.pageName), fail("page") ? null : ["페이지 바로가기", `https://www.facebook.com/${a.pageId}`]],
+        ["인스타그램", s.ig ? nm(as.ig, "@" + a.instagramUsername) : '<span class="pill pill--gray">연결 안 함</span> <button type="button" class="btn btn--line btn--sm" data-act="ig-link">연결하기</button>', null],
+        ["카탈로그", nm(as.catalog, a.catalogName), ["커머스 관리자 바로가기", `https://business.facebook.com/commerce/catalogs/${a.catalogId}/products?business_id=${bid}`]],
+        ["광고 계정", nm(as.ad, window.MOCK.adAccount.name), null],
+        ["픽셀", fail("pixel") ? failCell : (as.pixel ? nm(as.pixel) + " <span class=\"muted\">" + UI.esc(as.pixel.desc) + "</span>" : `픽셀 ID : ${a.pixelId}`), fail("pixel") ? null : ["이벤트 관리자 바로가기", `https://business.facebook.com/events_manager2/list/pixel/${a.pixelId}/overview?business_id=${bid}`]]);
+    }
     const body = `<dl class="kv">${rows
       .map((r) => `<div class="kv__row"><dt>${r[0]}</dt><dd>${r[1]}</dd><dd class="kv__link">${r[2] ? `<a class="ext" data-ext="${r[2][0]}" data-url="${r[2][1]}">${r[2][0]} ${UI.icon.ext}</a>` : ""}</dd></div>`)
       .join("")}</dl>`;
-    const el = App.section("비즈니스 자산 연동 정보", `<button type="button" class="btn btn--line btn--sm" data-act="unlink">연결 해제</button><button type="button" class="btn btn--line btn--sm" data-act="setting">${UI.icon.gear} 설정</button>`, body);
+    const el = App.section(s.mbe ? "페이스북 자산 연동 정보" : "Meta 자산 연동 정보", `<button type="button" class="btn btn--line btn--sm" data-act="unlink">연동 해제</button><button type="button" class="btn btn--line btn--sm" data-act="setting">${UI.icon.gear} 수정</button>`, body);
     bindExt(el);
     el.querySelector('[data-act="setting"]').addEventListener("click", () => App.openWizard(false));
     el.querySelector('[data-act="unlink"]').addEventListener("click", unlink);
+    const igBtn = el.querySelector('[data-act="ig-link"]');
+    if (igBtn) igBtn.addEventListener("click", App.openIgOnly);
     return el;
   }
   async function unlink() {
-    const ok = await UI.confirm("연결을 해제하면 Meta 상품 피드 동기화, 광고 계정 조회 및 전환 추적 기능이 중단됩니다. 이미 Meta에 전달된 정보의 삭제는 Meta 정책에 따릅니다.\n연결을 해제하시겠습니까?");
+    const ok = await UI.confirm("연결을 해제하면 Meta 상품 피드 동기화, 광고 계정 조회 및 전환 추적 기능이 중단됩니다. 이미 Meta에 전달된 정보의 삭제는 Meta 정책에 따릅니다.\n" + (Store.s.domainVerified ? "페이스북 도메인 인증이 해제됩니다.\n" : "") + "연결을 해제하시겠습니까?");
     if (!ok) return;
     const r = Store.s.unlinkResult;
     if (r === "network") return UI.alert("연결 해제에 실패했습니다. 잠시 후 다시 시도해 주세요.");
     if (r === "auth") return UI.alert("연결 해제 권한이 만료되었습니다. 다시 로그인 후 시도해 주세요.");
+    await UI.alert("연결 해제에 성공했습니다.");
     Store.disconnect();
     App.go("connect");
-    UI.toast("Meta 비즈니스 연결이 해제되었습니다. 최초 연동 가이드 화면으로 전환됩니다.", "success");
   }
 
   /* ---------------- 3. 상품 피드 요약 ---------------- */
@@ -71,7 +84,7 @@ const ConnectPage = (function () {
     const s = Store.s;
     const cs = Store.categoryStatus();
     const active = s.categorySaved && cs.matched > 0;
-    const pill = { 설정완료: "pill--solid-blue", 일부설정: "pill--blue", 미설정: "pill--gray" }[cs.label];
+    const pill = { 설정완료: "pill--solid-blue", 일부설정: "pill--orange", 미설정: "pill--gray" }[cs.label];
     const c = active ? Store.counts(s.products) : { 전체: 0, 활동중: 0, 검토중: 0, 미승인: 0, 노출제한: 0, 사용안함: 0, 반영대기: 0 };
     const body = `
       <dl class="kv">
@@ -98,7 +111,7 @@ const ConnectPage = (function () {
     const ad = AD();
     const actId = ad.id.replace(/^act_/, "");
     const body = `<dl class="kv"><div class="kv__row"><dt>광고 계정</dt><dd>${UI.esc(ad.name)}</dd><dd class="kv__link"><a class="ext" data-ext="광고 계정 바로가기" data-url="https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${actId}&business_id=${a.businessId}">광고 계정 바로가기 ${UI.icon.ext}</a></dd></div></dl>`;
-    const el = App.section("광고 관리", `<button type="button" class="btn btn--line btn--sm" data-act="setting">${UI.icon.gear} 설정</button>`, body);
+    const el = App.section("광고 관리", `<button type="button" class="btn btn--line btn--sm" data-act="setting">${UI.icon.gear} 수정</button>`, body);
     bindExt(el);
     el.querySelector('[data-act="setting"]').addEventListener("click", () => App.openWizard(false));
     return el;

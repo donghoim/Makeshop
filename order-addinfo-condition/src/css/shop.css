@@ -1,0 +1,159 @@
+/* 쇼핑몰(구매자) 화면 — 관련 Task 장바구니 결제 정보 목업(cart.css)의 반응형 기본 스킨 스타일을 그대로 따른다 */
+.cart-root { --ink:#111; --sub:#666; --mute:#999; --line:#e5e5e5; --accent:#ff4800; --soft:#f6f6f6;
+  position:relative; background:#fff; color:var(--ink); font:14px/1.5 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif; -webkit-font-smoothing:antialiased; min-height:100vh; }
+.cart-root *, .cart-root *::before, .cart-root *::after { box-sizing:border-box; }
+.cart-root button { font:inherit; cursor:pointer; }
+.cart-root .won { font-weight:400; }
+.c-topbar { background:#111; color:#fff; text-align:center; font-size:12px; padding:8px 12px; }
+.c-header { display:flex; align-items:center; justify-content:space-between; max-width:1360px; margin:0 auto; padding:20px 40px 12px; }
+.c-logo { font-size:26px; font-weight:800; letter-spacing:-.5px; }
+.c-gnb { display:flex; gap:28px; max-width:1360px; margin:0 auto; padding:0 40px 14px; font-weight:700; font-size:13px; border-bottom:1px solid var(--line); }
+.c-icons { display:flex; gap:18px; font-size:13px; font-weight:600; }
+.c-wrap { max-width:1360px; margin:0 auto; padding:40px 40px 80px; }
+.c-title { font-size:26px; font-weight:700; margin:0 0 24px; }
+.c-body { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:56px; align-items:start; }
+.c-listhead { display:flex; justify-content:space-between; align-items:center; padding-bottom:12px; border-bottom:2px solid var(--ink); font-weight:700; font-size:15px; }
+.c-listhead small { font-weight:400; color:var(--sub); font-size:12px; }
+.c-item { display:grid; grid-template-columns:88px minmax(0,1fr) 90px 120px; gap:16px; align-items:center; padding:20px 0; border-bottom:1px solid var(--line); }
+.c-thumb { width:88px; height:88px; border-radius:2px; display:flex; align-items:center; justify-content:center; font-size:20px; color:#fff; font-weight:700; }
+.c-name { font-weight:700; font-size:14px; margin-bottom:4px; }
+.c-opt { color:var(--sub); font-size:12px; margin-bottom:6px; }
+.c-price b { font-size:15px; }
+.c-qtytxt { color:var(--sub); font-size:13px; text-align:center; }
+.c-amt { text-align:right; font-weight:700; }
+.c-btn { background:#fff; border:1px solid #ccc; height:30px; font-size:12px; font-weight:600; padding:0 10px; }
+.c-btn.dark { background:#111; border-color:#111; color:#fff; }
+.c-btn.line { border-color:#111; }
+.c-btn.lg { height:44px; padding:0 22px; font-size:13px; }
+
+/* 주문서 입력 섹션 */
+.o-sec { margin-top:44px; }
+.o-rows { padding:6px 0; }
+.o-row { display:grid; grid-template-columns:150px minmax(0,1fr); gap:16px; padding:14px 0; border-bottom:1px solid var(--line); align-items:start; }
+.o-row > .lbl { font-weight:600; font-size:13px; padding-top:8px; }
+.o-row > .lbl .req { color:#e33; font-style:normal; margin-left:2px; }
+.o-ctl { display:flex; flex-direction:column; gap:6px; align-items:flex-start; min-width:0; }
+.o-ctl.o-inline { flex-direction:row; gap:8px; align-items:center; flex-wrap:wrap; }
+.o-in { height:40px; border:1px solid #ccc; padding:0 10px; font:inherit; background:#fff; }
+.o-in.num { width:130px; text-align:right; }
+.o-sel { height:40px; border:1px solid #ccc; padding:0 32px 0 10px; font:inherit; background:#fff; min-width:240px; }
+textarea.o-in { height:auto; padding:10px; width:100%; max-width:100%; resize:vertical; }
+.o-ctl { width:100%; }
+.o-help { color:var(--sub); font-size:12px; margin:0; }
+.o-opts { display:grid; grid-template-columns:repeat(var(--per,2), max-content); gap:10px 28px; padding-top:9px; }
+.o-opts label { display:inline-flex; gap:8px; align-items:center; cursor:pointer; font-size:13px; }
+.o-opts input { width:18px; height:18px; accent-color:#111; margin:0; }
+.o-opts em { font-style:normal; color:var(--accent); font-weight:600; font-size:12px; }
+.o-row.is-err .o-ctl { outline:2px solid #e33; outline-offset:6px; }
+.o-addinfo .c-listhead { border-bottom-color:var(--ink); }
+
+/* 결제 정보 */
+.c-pay { position:sticky; top:20px; }
+.c-paybox { border:1px solid var(--line); padding:28px 24px 24px; background:#fff; }
+.c-payhead { display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:2px solid var(--ink); margin-bottom:18px; }
+.c-payhead h3 { margin:0; font-size:17px; }
+.c-row { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.c-row.main { font-weight:700; font-size:14px; margin-top:12px; }
+.c-row.main:first-child { margin-top:0; }
+.c-paybox .grp + .grp { margin-top:14px; }
+.c-row.sub { color:var(--sub); font-size:12px; margin-top:6px; }
+.c-row.sub .lbl::before { content:"ㄴ "; color:#aaa; }
+.c-row.sub .lbl { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.c-row.sub .amt { white-space:nowrap; }
+.c-row.is-add { color:#1d3f8f; }
+.c-final { display:flex; justify-content:space-between; align-items:baseline; border-top:1px solid var(--line); margin-top:20px; padding-top:20px; font-weight:700; font-size:15px; }
+.c-final .amt { color:var(--accent); font-size:24px; font-weight:800; }
+.c-final .amt .won { font-size:15px; color:var(--ink); font-weight:600; }
+.c-order { width:100%; height:52px; background:#111; color:#fff; border:0; font-size:15px; font-weight:700; margin-top:12px; }
+.c-paynote { color:var(--sub); font-size:12px; margin:10px 0 0; line-height:1.6; }
+
+/* 레이어·얼럿 */
+.c-dim { position:fixed; inset:0; background:rgba(0,0,0,.55); display:flex; justify-content:center; align-items:flex-start; padding:40px 16px; z-index:200; overflow:auto; }
+.c-modal { background:#fff; width:460px; max-width:100%; border-radius:8px; padding:24px 22px 22px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+.c-modal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+.c-modal-head h4 { margin:0; font-size:16px; }
+.c-x { background:none; border:0; font-size:20px; line-height:1; padding:0 2px; }
+.c-msec h5 { margin:0 0 6px; font-size:15px; padding-bottom:10px; border-bottom:1px solid #111; }
+.c-pick { display:flex; gap:8px; align-items:center; padding:12px 0; border-bottom:1px solid #eee; font-size:13px; cursor:pointer; }
+.c-pick input { width:18px; height:18px; accent-color:#111; margin:0; }
+.c-pick span.r { margin-left:auto; color:var(--sub); }
+.c-refund { background:var(--soft); padding:14px 16px; margin-top:16px; }
+.c-refund .c-row + .c-row { margin-top:6px; }
+.c-refund .tag { display:inline-block; font-size:11px; border:1px solid #1d3f8f; color:#1d3f8f; padding:0 4px; margin-left:6px; font-weight:600; }
+.c-refund .tag.off { border-color:#999; color:#999; }
+.c-refund .tot { border-top:1px solid #ddd; margin-top:10px; padding-top:10px; font-weight:700; }
+.c-mnotes { list-style:none; padding:0; margin:14px 0 0; color:var(--sub); font-size:12px; line-height:1.8; }
+.c-mnotes li::before { content:"· "; }
+.c-apply { width:100%; height:48px; background:#1d3f8f; color:#fff; border:0; font-weight:700; margin-top:16px; border-radius:2px; }
+.c-alert-dim { align-items:center; }
+.c-alert { background:#fff; width:380px; max-width:100%; border-radius:8px; padding:26px 22px 20px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+.c-alert p { margin:0; font-size:14px; line-height:1.7; color:#111; }
+.c-alert .c-apply { margin-top:20px; height:44px; }
+.c-toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:rgba(17,17,17,.92); color:#fff; padding:10px 18px; border-radius:20px; font-size:13px; z-index:300; white-space:nowrap; }
+
+/* 주문완료·마이페이지 */
+.c-done { text-align:center; padding:30px 0 34px; border-bottom:1px solid var(--line); }
+.c-done h3 { margin:0 0 8px; font-size:20px; }
+.c-done p { margin:0; color:var(--sub); }
+.c-kv { display:grid; grid-template-columns:150px minmax(0,1fr); gap:10px 16px; padding:16px 0; border-bottom:1px solid var(--line); font-size:13px; }
+.c-kv dt { color:var(--sub); }
+.c-kv dd { margin:0; }
+.c-kv .p { color:var(--sub); margin-left:6px; }
+.c-formula { text-align:center; font-size:13px; color:var(--text, #222); margin:0; padding:18px 0; border-bottom:1px solid var(--line); line-height:1.6; word-break:keep-all; }
+.c-done-body { max-width:1000px; margin:0 auto; }
+.c-status { display:inline-block; border:1px solid #111; padding:2px 8px; font-size:12px; font-weight:700; margin-left:10px; vertical-align:middle; }
+.c-actions { display:flex; gap:8px; justify-content:flex-end; padding:16px 0; }
+.c-muted { color:var(--sub); font-size:12px; }
+
+body.is-shop .content { padding:0; background:#fff; }
+.c-skin { display:inline-block; font-size:11px; font-weight:700; color:#fff; background:#1d3f8f; border-radius:10px; padding:2px 8px; margin-left:10px; vertical-align:middle; letter-spacing:0; }
+
+/* 베이직심플(PC): 결제 정보를 상품·입력 영역 아래 전체 폭에 두고 금액 묶음을 가로로 배치 (관련 Task skin-basic 규칙과 같음) */
+.cart-root.skin-basic .c-body { grid-template-columns:1fr; gap:40px; }
+.cart-root.skin-basic .c-pay { position:static; }
+.cart-root.skin-basic .c-sumgrid { display:flex; gap:60px; }
+.cart-root.skin-basic .c-sumgrid > .grp { flex:1; padding:0 10px; margin-top:0 !important; }
+.cart-root.skin-basic .c-final { justify-content:flex-end; gap:80px; padding-right:10px; }
+.cart-root.skin-basic .c-paynote { text-align:right; padding-right:10px; }
+.cart-root.skin-basic .c-order-wrap { display:flex; justify-content:flex-end; }
+.cart-root.skin-basic .c-order { width:320px; }
+
+/* 모바일 4.0: 화면 폭 390px 기준 한 줄 배치, 결제하기 하단 고정 (관련 Task is-mobile 규칙과 같음) */
+.cart-root.is-mobile { max-width:390px; margin:0 auto; box-shadow:0 0 0 1px var(--line); }
+.cart-root.is-mobile .c-topbar { font-size:11px; }
+.cart-root.is-mobile .c-header { padding:14px 16px 10px; }
+.cart-root.is-mobile .c-logo { font-size:18px; }
+.cart-root.is-mobile .c-icons { gap:10px; font-size:11px; }
+.cart-root.is-mobile .c-gnb { padding:0 16px 12px; gap:16px; overflow:auto; white-space:nowrap; font-size:12px; }
+.cart-root.is-mobile .c-wrap { padding:20px 16px 90px; }
+.cart-root.is-mobile .c-title { font-size:20px; margin-bottom:14px; }
+.cart-root.is-mobile .c-body { grid-template-columns:1fr; gap:24px; }
+.cart-root.is-mobile .c-item { grid-template-columns:64px minmax(0,1fr) auto; gap:10px; padding:14px 0; }
+.cart-root.is-mobile .c-thumb { width:64px; height:64px; font-size:16px; }
+.cart-root.is-mobile .c-qtytxt { display:none; }
+.cart-root.is-mobile .o-sec { margin-top:30px; }
+.cart-root.is-mobile .o-row { grid-template-columns:1fr; gap:6px; padding:12px 0; }
+.cart-root.is-mobile .o-row > .lbl { padding-top:0; }
+.cart-root.is-mobile .o-sel { min-width:0; width:100%; }
+.cart-root.is-mobile .o-opts { grid-template-columns:1fr; padding-top:2px; }
+.cart-root.is-mobile .c-pay { position:static; }
+.cart-root.is-mobile .c-paybox { padding:20px 16px; }
+.cart-root.is-mobile .c-order-wrap { position:sticky; bottom:0; background:#fff; padding:8px 0; }
+.cart-root.is-mobile .c-kv { grid-template-columns:110px minmax(0,1fr); }
+.cart-root.is-mobile .c-actions { flex-wrap:wrap; }
+body.is-shop.skin-mobile .content { background:#f2f2f2; }
+
+/* ===== 주문내역서 메일 (현행 메일 구성) ===== */
+.ml-wrap { max-width:820px; margin:24px auto; padding:0 16px; }
+.ml-head { display:flex; flex-direction:column; gap:4px; padding:12px 0 16px; border-bottom:1px solid #e5e5e5; margin-bottom:16px; font-size:13px; }
+.ml-head span { color:#888; font-size:12px; }
+.ml { width:100%; max-width:560px; border:1px solid #ddd; padding:0 0 16px; font-size:12px; color:#333; background:#fff; }
+.ml-tbl { width:100%; border-collapse:collapse; margin-bottom:14px; }
+.ml-tbl th { background:#e6e9ef; font-weight:700; padding:7px 10px; color:#556; }
+.ml-tbl td { padding:7px 10px; border-bottom:1px solid #eee; text-align:center; }
+.ml-l { text-align:left !important; }
+.ml-r { text-align:right !important; }
+.ml-total em, .ml-kv em { color:#e8562a; font-style:normal; font-weight:700; }
+.ml-kv { display:grid; grid-template-columns:80px 1fr; gap:6px 10px; margin:0 12px 14px; }
+.ml-kv dt { color:#888; } .ml-kv dd { margin:0; }
+.ml-txt { margin:0 12px; border-top:1px solid #999; padding-top:12px; }

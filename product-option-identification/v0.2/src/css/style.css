@@ -99,9 +99,6 @@ table { border-collapse: collapse; }
 /* 옵션코드 표시 */
 .code { font-family: Consolas, "Courier New", monospace; font-size: 12px; color: #1d1d1d; user-select: all; }
 .code-auto { width: 116px; text-align: left; }
-.code-col { background: var(--th-blue) !important; }
-td.code-col { background: #f7faff !important; }
-.new-row td { background: var(--new); }
 
 /* 목록 표 */
 .ltable { width: 100%; border-top: 2px solid #777; }
@@ -171,7 +168,6 @@ td.code-col { background: #f7faff !important; }
 .vtable { width: 100%; }
 .vtable th { background: #f7f7f8; border: 1px solid #e6e6e6; height: 28px; font-weight: 400; color: #444; padding: 0 4px; white-space: nowrap; }
 .vtable td { border: 1px solid #eee; padding: 3px 4px; text-align: center; white-space: nowrap; }
-.vtable th.code-col { background: #e8efff !important; }
 .rbtn { width: 16px; height: 16px; border-radius: 50%; border: 0; background: #e74c3c; color: #fff; font-weight: 700; font-size: 12px; line-height: 16px; padding: 0; cursor: pointer; }
 .rbtn.minus { background: #999; }
 .hbtn { height: 34px; padding: 0 22px; border: 0; background: #3a7be0; color: #fff; font-size: 15px; cursor: pointer; }
@@ -196,7 +192,6 @@ td.code-col { background: #f7faff !important; }
 
 /* 안내 문구 추가 표시 */
 
-.pnote li.newnote{color:#1e7a3c;font-weight:bold}
 
 /* 재조합 확인창(레이어) */
 .cfm-ov { z-index: 60; align-items: center; background: rgba(0, 0, 0, .25); }
@@ -207,3 +202,90 @@ td.code-col { background: #f7faff !important; }
 
 td.code-col, th.code-col { white-space: nowrap; }
 .pnote-sub{margin:4px 0 0 12px;line-height:1.7}
+
+/* ===== 공급자 시스템(/provider) — demoshop01 공급자 화면 기준(2026-11-20): 남색 상단 바 + 빨간 줄, 빨간 메뉴 제목, 회색 바깥 배경 ===== */
+.demo .sysbtn { display: inline-flex; gap: 0; margin-right: 6px; }
+.demo .sysbtn button { border-radius: 0; }
+.demo .sysbtn button.on { background: #4d3f12; color: #fff; border-color: #4d3f12; }
+.pv { background: #afb5c1; min-height: calc(100vh - 31px); }
+.pv-top { display: flex; align-items: center; gap: 22px; height: 48px; padding: 0 14px; background: #191a3b; border-bottom: 3px solid #b21f02; color: #ddd; font-size: 12px; }
+.pv-logo { color: #fff; font-size: 13px; margin-right: 110px; }
+.pv-logo b { font-family: Arial, sans-serif; font-size: 14px; }
+.pv-bar { width: 1px; height: 18px; background: #555; }
+.pv-out { background: #f30; color: #fff; padding: 3px 8px; }
+.pv-layout { display: flex; width: 976px; max-width: 100%; background: #fff; min-height: calc(100vh - 82px); }
+.pv-lnb { width: 178px; flex: none; background: #f6f6f6; border-right: 1px solid #ddd; }
+.pv-lnb h2 { margin: 0; height: 42px; line-height: 42px; padding-left: 12px; background: #ff2a00; color: #fff; font-size: 16px; font-weight: 700; }
+.pv-m { height: 32px; line-height: 32px; padding-left: 14px; border-bottom: 1px solid #ddd; background: #eee; color: #3d3d3d; font-weight: 700; }
+.pv-m::before { content: "+"; color: #aaa; font-weight: 400; margin-right: 4px; }
+.pv-m.on { background: #ff2a00; color: #fff; }
+.pv-m.on::before { content: ""; margin: 0; }
+.pv-lnb ul { list-style: none; margin: 0; padding: 4px 0; background: #6b6b7a; }
+.pv-lnb li a { display: block; padding: 2px 6px 2px 12px; white-space: nowrap; letter-spacing: -.5px; color: #fff; font-size: 11px; cursor: pointer; }
+.pv-lnb li a::before { content: "· "; }
+.pv-lnb li a.on { background: #191a3b; font-weight: 700; }
+.pv-qs { margin: 0; padding: 10px 14px 12px; background: #fff; border: 1px solid #ddd; display: grid; gap: 4px; }
+.pv-qs input, .pv-qs select { width: 100%; }
+.pv-qs button { justify-self: center; height: 22px; padding: 0 10px; border: 1px solid #ccc; background: #f7f7f7; }
+.pv-content { flex: 1; min-width: 0; padding: 40px 26px 80px; }
+.pv-page { width: 760px; max-width: 100%; }
+.pv-h { display: flex; align-items: flex-end; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid #ccc; margin-bottom: 26px; }
+.pv-h h2 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -2px; color: #111; }
+.pv-h span { font-size: 11px; color: #555; }
+.pv-sec { display: flex; align-items: center; margin: 28px 0 9px; font-size: 14px; font-weight: 700; color: #222; }
+.pv-sec > span:first-child::before { content: "+"; display: inline-block; width: 13px; height: 13px; margin-right: 8px; border-radius: 3px; background: #f32; color: #fff; font-size: 11px; line-height: 13px; text-align: center; vertical-align: 0; }
+.pv-sec .r { margin-left: auto; font-size: 12px; font-weight: 400; }
+.pv-fold { color: #333; font-size: 11px; }
+.pv-ftable { width: 100%; border: 1px solid #ccc; }
+.pv-ftable th, .pv-ftable td { border-bottom: 1px solid #e0e0e0; text-align: left; vertical-align: middle; }
+.pv-ftable th { width: 150px; padding: 12px 14px; background: #f6f6f6; color: #333; font-weight: 700; border-right: 1px solid #e0e0e0; white-space: nowrap; }
+.pv-ftable th.req { background: #fde9e9; }
+.pv-ftable td { padding: 10px; }
+.pv-ftable label { margin-right: 16px; white-space: nowrap; }
+.pv-row { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+.pv-row i { color: #e33; font-style: normal; }
+.pv-fee { color: #e33; margin-left: 10px; }
+.pv-note { color: #2a5ea8; font-size: 11px; margin-top: 4px; }
+.pv-days button { height: 20px; padding: 0 5px; border: 1px solid #bbb; background: #f6f6f6; font-size: 11px; }
+.pv-btn { white-space: nowrap; height: 21px; padding: 0 7px; border: 1px solid #ccc; background: #fff; color: #3d3d3d; font-size: 11px; cursor: pointer; }
+.pv-red { height: 22px; padding: 0 10px; border: 0; background: #f32; color: #fff; font-size: 11px; cursor: pointer; }
+.pv-green { min-width: 86px; height: 28px; margin: 14px 4px 0; border: 1px solid #0b8f12; background: #17ad1f; color: #fff; font-weight: 700; cursor: pointer; }
+.pv-save { min-width: 94px; height: 34px; margin: 22px 4px 0; border: 0; background: #ff2a00; color: #fff; font-size: 14px; cursor: pointer; }
+.pv-tmp { margin-left: 8px; color: #e60012; font-weight: 700; font-size: 11px; }
+.pv-rhead { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 11px; color: #333; }
+.pv-rhead .sp { flex: 1; }
+.pv-ltable { width: 100%; border-top: 2px solid #999; }
+.pv-ltable th { height: 44px; background: #f6f6f6; border-bottom: 1px solid #ddd; font-weight: 700; }
+.pv-ltable td { border-bottom: 1px solid #e3e3e3; padding: 7px 4px; text-align: center; }
+.pv-ltable td.l { text-align: left; }
+.pv-ltable .pname { color: #333; cursor: pointer; }
+.pv-ltable .pname:hover { text-decoration: underline; }
+.pv-empty { color: #555; padding: 30px 0 !important; }
+.pv-ex { display: inline-block; width: 90px; height: 90px; border: 9px solid #e1e2ea; border-radius: 50%; color: #e1e2ea; font: 700 64px/72px Arial, sans-serif; }
+.pv-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 11px; }
+.pv-pg { color: #333; }
+.pv-sumhead { display: flex; align-items: center; margin-bottom: 8px; font-size: 14px; font-weight: 700; }
+.pv-sumhead .sp { flex: 1; }
+.pv-sum { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #aaa; margin-bottom: 6px; }
+.pv-sum > div { padding: 16px 10px; line-height: 23px; font-size: 11px; }
+.pv-sum .l { color: #004ea0; border-right: 1px solid #aaa; }
+.pv-sum .r { color: #6e6e6e; padding-left: 54px; }
+.pv-sum .code-line { color: #333; }
+.pv .sub { color: #888; font-size: 11px; }
+.pv .noimg { display: inline-grid; place-items: center; width: 40px; height: 40px; background: #eee; color: #aaa; font-size: 9px; line-height: 1.1; }
+@media (max-width: 900px) {
+  .pv-lnb, .pv-site, .pv-link, .pv-bar { display: none; }
+  .pv-content { padding: 20px 12px 60px; }
+  .pv-sum { grid-template-columns: 1fr; }
+  .pv-sum .l { border-right: 0; }
+}
+.pv-ltable .uid { color: #777; font-size: 11px; }
+.pv-ltable .empty { height: 60px; color: #666; }
+.pv-lnb li a:hover { text-decoration: underline; }
+.pv-row em { width: 76px; font-style: normal; }
+
+/* 재조합 확인창 제목·X(퍼블 기준, 관련 Task 본문 6번 2026-11-19) */
+.cfm { padding-top: 0; }
+.cfm-head { display: flex; align-items: center; justify-content: space-between; margin: 0 -20px 18px; padding: 10px 12px 10px 16px; border-bottom: 1px solid #ddd; text-align: left; }
+.cfm-head b { font-size: 13px; color: #222; }
+.cfm-x { width: 22px; height: 22px; border: 0; background: none; font-size: 14px; color: #555; cursor: pointer; }
