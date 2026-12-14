@@ -10,7 +10,7 @@
   const EX = 'M1100006925-00000005';
   const help = (tip) => '<span class="help" tabindex="0" data-tip="' + esc(tip || HELP) + '">?</span>';
   const qhelp = '<span class="help" tabindex="0" data-tip="기존 화면의 도움말입니다.">?</span>';
-  // 옵션 팝업의 기존 문구(demoshop01 실제 화면 원문, 2026-11-16 확인)
+  // 옵션 팝업의 기존 문구(테스트 상점 실제 화면 원문, 2026-11-16 확인)
   const STATUS = ['판매', '품절', '노출안함', '일시품절', '배송지연'];
   const qh = (t) => '<span class="help" tabindex="0" data-tip="' + esc(t) + '">?</span>';
   const TIP = {
@@ -106,10 +106,16 @@
   function keySelect(id, keys, cur) {
     return '<select id="' + id + '">' + keys.map((k) => '<option' + (k === cur ? ' selected' : '') + (k === '옵션코드' ? ' class="newopt"' : '') + '>' + k + '</option>').join('') + '</select>';
   }
+  // 옵션코드 검색: M 생략 가능, 하이픈 앞 상품번호는 전체 일치, 순번을 넣으면 순번도 전체 일치(관련 Task 현재 개발 동작)
+  function codeHit(code, q) {
+    const [cu, cs] = code.replace(/^M/, '').split('-');
+    const [qu, qs] = q.replace(/^M/, '').split('-');
+    return !!qu && qu === cu && (qs === undefined || qs === cs);
+  }
   function matches(p, key, val) {
     const q = val.trim();
     if (!q) return true;
-    if (key === '옵션코드') return M.codesOf(p).some((c) => c.code.includes(q)); // 부분 일치, 결과는 상품 단위
+    if (key === '옵션코드') return M.codesOf(p).some((c) => codeHit(c.code, q)); // 상품번호 전체 일치(순번은 넣으면 전체 일치), 결과는 상품 단위
     if (key === '상품번호') return p.uid === q;
     return p.name.includes(q);
   }
@@ -144,7 +150,7 @@
       '<div>- 최초 등록 : ' + (p.prov ? '공급자' : '관리자') + '</div><div>- 최종 수정 : ' + (p.prov ? '공급자' : '관리자') + '</div>' +
       '<div>- 상품분류 : 메이크샵(대) &gt; 상의(중)</div><div>- 상 품 코 드 : 004003000' + p.uid.slice(-3) + '</div>' +
       '<div>- 상 품 번 호 : ' + p.uid + '</div><div>- 상품 바코드 : </div>' +
-      (simple ? '<div class="code-line">- 옵 션 코 드 : ' + (p.simple.code ? '<span class="code">' + esc(p.simple.code) + '</span>' : p.assigned ? '<input class="code-auto" placeholder="자동생성" disabled>' : '') + help() + '</div>' : '') +
+      (simple ? '<div class="code-line">- 옵 션 코 드 : ' + (p.simple.code ? '<span class="code">' + esc(p.simple.code) + '</span>' : p.assigned ? '<input class="code-auto" placeholder="자동생성" disabled>' : '') + '</div>' : '') +
       '</div>';
   }
   function renderProduct() {
@@ -160,11 +166,11 @@
       '</tbody></table>' +
       '<div class="sec">기본옵션설정 <small>스마트픽업과 동시에 사용할 수 없습니다.</small></div><table class="ftable"><tbody>' +
       '<tr><th>기본옵션 사용여부 ' + qhelp + '</th><td>' + radio('ouse', 'Y', '기본 옵션 사용함', p.optionUse) + radio('ouse', 'H', '하이브리드 옵션 사용함', p.optionUse) + radio('ouse', 'M', '다중 상품 옵션 불러오기', p.optionUse) + radio('ouse', 'N', '사용안함', p.optionUse) + '</td></tr>' +
-      (p.optionUse !== 'N' ? '<tr><th>기본옵션 선택</th><td><button class="bbtn" data-act="open-' + (p.optionUse === 'H' ? 'hybrid' : 'base') + '">옵션등록/수정</button><span class="muted">' + esc(baseSummary(p)) + '</span></td></tr>' : '') +
+      (p.optionUse !== 'N' ? '<tr><th>기본옵션 선택</th><td><button class="bbtn" data-act="open-' + (p.optionUse === 'H' ? 'hybrid' : 'base') + '">옵션등록/수정</button>' + (p.tmp_base ? '<span class="pv-tmp">[임시 저장중]</span>' : '') + '<span class="muted">' + esc(baseSummary(p)) + '</span></td></tr>' : '') +
       '</tbody></table>' +
       '<div class="sec">개별옵션설정</div><table class="ftable"><tbody>' +
       '<tr><th>개별옵션 사용여부 ' + qhelp + '</th><td>' + radio('iuse', 'Y', '사용함', p.indivUse) + radio('iuse', 'N', '사용안함', p.indivUse) + '</td></tr>' +
-      (p.indivUse === 'Y' ? '<tr><th>개별옵션 선택</th><td><button class="bbtn" data-act="open-indiv">옵션등록/수정</button><span class="muted">' + (p.indiv.rows.length ? '개별옵션 ' + p.indiv.rows.length + '개' : '등록된 옵션이 없습니다.') + '</span></td></tr>' : '') +
+      (p.indivUse === 'Y' ? '<tr><th>개별옵션 선택</th><td><button class="bbtn" data-act="open-indiv">옵션등록/수정</button>' + (p.tmp_indiv ? '<span class="pv-tmp">[임시 저장중]</span>' : '') + '<span class="muted">' + (p.indiv.rows.length ? '개별옵션 ' + p.indiv.rows.length + '개' : '등록된 옵션이 없습니다.') + '</span></td></tr>' : '') +
       '</tbody></table><p class="err" id="perr" hidden></p>' +
       '<div class="center"><button class="bbtn lg" data-act="save-product">' + (isEdit ? '상품수정' : '상품등록') + '</button>' + (isEdit ? '<button class="bbtn lg gray" data-act="go-list">목록</button>' : '') + '</div></div>';
   }
@@ -196,16 +202,12 @@
     const keep = { name: draft.name, price: draft.price, stock: draft.stock };
     draft = Object.assign(M.clone(p), keep);
   }
-  // 팝업 저장: 기존 상품은 바로 저장·발급, 신규 상품은 상품등록 때 발급
+  // 팝업 저장은 관리자·공급자 모두 임시 저장입니다. [상품등록]·[상품수정]으로 상품을 저장할 때 옵션코드를 부여·유지·종료합니다(관련 Task, 2026-12-08).
+  // 상품 화면 표시: 관리자 "[임시 저장중]", 공급자 "[임시 저장됨]"(각 실제 화면 기존 문구).
   function applyPopup(scope) {
-    // 공급자: 팝업 저장은 임시 저장("[임시 저장됨]")이고, [상품 등록]·[상품 수정] 저장 때 옵션코드를 부여합니다(공급자 화면 확인 2026-11-20).
-    if (isProv()) {
-      draft['tmp_' + scope] = true; pop = null; render();
-      return toast('옵션이 임시 저장되었습니다. ' + (savedRef ? '[상품 수정]' : '[상품 등록]') + '을 눌러야 저장되고 옵션코드가 부여됩니다.');
-    }
-    if (savedRef) { replace(M.commit(savedRef, draft, scope)); toast('저장되었습니다.'); }
-    else toast('옵션이 적용되었습니다. 상품등록을 완료하면 옵션코드가 발급됩니다.');
-    pop = null; render();
+    draft['tmp_' + scope] = true; pop = null; render();
+    if (isProv()) return toast('옵션이 임시 저장되었습니다. ' + (savedRef ? '[상품 수정]' : '[상품 등록]') + '을 눌러야 저장되고 옵션코드가 부여됩니다.');
+    toast('옵션이 임시 저장되었습니다. ' + (savedRef ? '[상품수정]' : '[상품등록]') + '을 눌러야 저장되고 옵션코드가 부여됩니다.');
   }
 
   // ---------- 기본옵션 팝업(neoproduct_option.html) ----------
@@ -228,7 +230,7 @@
     const rows = b.rows;
     const st = (r) => statusSel('data-r="' + r.id + '"', r.status);
     return '<div class="win"><button class="win-x" data-act="pop-close" aria-label="닫기">✕</button><div class="ptop">상품옵션 등록/수정</div><div class="pbody">' +
-      '<div class="sec">옵션 설정' + (PV ? '' : '<span class="r"><button class="sbtn" data-act="noop">다중 상품 옵션 불러오기</button> <button class="sbtn" data-act="noop">다른 상품 옵션 정보 가져오기</button></span>') + '</div>' +
+      '<div class="sec">옵션 설정' + (PV ? '' : '<span class="r"><button class="sbtn" data-act="noop">다른 상품 옵션 정보 가져오기</button></span>') + '</div>' +
       '<table class="ptable"><thead><tr><th style="width:28px"></th><th>필수</th><th>조합</th><th>옵션명</th><th>옵션값</th><th>옵션가격 ' + qh(TIP.price) + '</th>' + (PV ? '' : '<th>재고관리 코드</th>') + '<th>사용</th><th>원클릭</th><th><button class="ibtn" data-act="b-add" aria-label="옵션 항목 추가">+</button></th></tr></thead><tbody>' +
       (optRows || '<tr><td colspan="10" class="empty">항목이 없습니다. 옵션 항목을 추가해 주세요.</td></tr>') + '</tbody></table>' +
       (PV ? '' : '<div class="rowtools"><span><select style="width:190px"><option>저장옵션 선택</option></select> <button class="sbtn" data-act="noop">옵션 적용</button> <button class="sbtn" data-act="noop">저장옵션 관리</button></span><span><input style="width:130px"> <button class="sbtn" data-act="noop">현재옵션저장</button> <button class="sbtn" data-act="b-add">옵션 항목 추가</button></span></div>') +
@@ -458,7 +460,7 @@
     return '<div class="pv-sumhead"><label><input type="checkbox" checked> 상품진열위치 고정</label><span class="sp"></span><button class="pv-btn" data-act="noop">상품 복사</button></div>' +
       '<div class="pv-sum"><div class="l"><div>- 최초 등록 일시: ' + esc(p.created) + '</div><div>- 최근 수정 일시: ' + esc(p.updated === p.created ? '수정된 내역 없음' : p.updated) + '</div><div>- 최초 등록: (공급자)</div><div>- 최종 수정: ' + (p.updated === p.created ? '-' : '(공급자)') + '</div></div>' +
       '<div class="r"><div>- 상품분류 : 분류미지정</div><div>- 상 품 코 드 : 0000000000' + p.uid.slice(-2) + '</div><div>- 상 품 번 호 : ' + p.uid + '</div><div>- 상품 바코드 : 80' + p.uid.slice(-10) + '2</div>' +
-      (simple ? '<div class="code-line">- 옵 션 코 드 : ' + (p.simple.code ? '<span class="code">' + esc(p.simple.code) + '</span>' : '') + help() + '</div>' : '') + '</div></div>';
+      (simple ? '<div class="code-line">- 옵 션 코 드 : ' + (p.simple.code ? '<span class="code">' + esc(p.simple.code) + '</span>' : '') + '</div>' : '') + '</div></div>';
   }
   function renderPProduct() {
     const p = draft, isEdit = view === 'p-edit';

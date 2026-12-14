@@ -94,8 +94,9 @@
     if (visible("grade")) out.lines.grade = take("grade", Math.round(base3 * M.gradeDc.rate)); // POL-041
     if (visible("app")) out.lines.app = take("app", M.appDc.amount); // POL-043
     if (visible("reserve")) {
-      const limit = S.zero || S.lowBase ? reserveOwned() : floor100(base3 * M.reserve.limitRate);
-      const use = S.member ? floor100(Math.min(reserveOwned(), limit)) : 0; // POL-045
+      // POL-045: 한도 기준 = 상품 쿠폰 차감 후 금액 - 회원 등급 할인(장바구니 쿠폰·적립금 즉시 할인은 빼지 않음)
+      const limit = S.zero || S.lowBase ? reserveOwned() : Math.floor((base3 - (out.lines.grade || 0)) * M.reserve.limitRate);
+      const use = S.member ? Math.min(reserveOwned(), limit) : 0; // POL-045
       out.reserveUse = use;
       out.reserveOn = reserveUsable() && !reserveBlockedByCoupon() && S.reserveUser;
       if (out.reserveOn) take("reserve", use);

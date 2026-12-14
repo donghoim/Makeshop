@@ -7,8 +7,7 @@ const App = (function () {
   const LNB = [
     { g: "기본 설정" }, { g: "결제 설정" }, { g: "상품 설정" },
     { g: "주문 설정", open: true, items: [
-      { label: "주문/가입창 안내문구" },
-      { label: "주문서 추가 정보 설정", href: "#/admin/addinfo", isNew: true },
+      { label: "주문/가입창 안내문구", href: "#/admin/addinfo" },
       { label: "주문 반품/환불 조건" }, { label: "주문서 설정" }, { label: "장바구니/위시리스트 설정" },
     ] },
     { g: "배송 설정" }, { g: "회원 설정" }, { g: "운영자 설정" },
@@ -61,7 +60,7 @@ const App = (function () {
     dr.innerHTML = `<div class="drawer__head"><h3>시나리오 패널</h3><button class="drawer__close" aria-label="닫기">×</button></div>
       <div class="drawer__body">
         <h4>화면 이동</h4>
-        <div class="scn-links">${[["#/admin/addinfo", "관리자 · 주문서 추가 정보 설정"], ["#/shop/order", "쇼핑몰 · 주문서"], ["#/shop/mypage", "쇼핑몰 · 마이페이지 주문상세"], ["#/admin/order", "관리자 · 주문상세"], ["#/shop/mail", "구매자 · 주문내역서 메일"]].map(([h, l]) => `<button type="button" class="btn btn--line btn--sm" data-go="${h}">${l}</button>`).join("")}</div>
+        <div class="scn-links">${[["#/admin/addinfo", "관리자 · 주문/가입창 안내문구"], ["#/shop/order", "쇼핑몰 · 주문서"], ["#/shop/mypage", "쇼핑몰 · 마이페이지 주문상세"], ["#/admin/order", "관리자 · 주문상세"], ["#/shop/mail", "구매자 · 주문내역서 메일"]].map(([h, l]) => `<button type="button" class="btn btn--line btn--sm" data-go="${h}">${l}</button>`).join("")}</div>
         <h4>설정 상태</h4><label>설정 예시<select data-s="preset">${Object.entries(P).map(([k, v]) => `<option value="${k}" ${s.preset === k ? "selected" : ""}>${v.label}</option>`).join("")}</select></label>
         <h4>주문서</h4><label>쇼핑몰 스킨 예시<select data-s="skin"><option value="resp" ${s.skin === "resp" ? "selected" : ""}>반응형</option><option value="basic" ${s.skin === "basic" ? "selected" : ""}>베이직심플(PC)</option><option value="mobile" ${s.skin === "mobile" ? "selected" : ""}>모바일 4.0</option></select></label>
         <label>장바구니<select data-s="cart">${Object.entries(C).map(([k, v]) => `<option value="${k}" ${s.cart === k ? "selected" : ""}>${k}. ${v.label}</option>`).join("")}</select></label>

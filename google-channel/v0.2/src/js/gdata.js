@@ -16,8 +16,10 @@ window.GMOCK = (function () {
     phoneMasked: "010-****-5821",
   };
   const merchantCandidates = [
-    { id: "5795095349", name: "노블리 스튜디오" },
-    { id: "6120448102", name: "노블리 스튜디오 (테스트)" },
+    // address: 판매자 센터에 등록된 주소(비어 있으면 사업자 정보 제공 동의 단계 표시, POL-093)
+    // phoneMasked·phoneVerified: 판매자 센터에 등록된 대표 전화번호와 인증 상태(POL-043)
+    { id: "5795095349", name: "노블리 스튜디오", address: "", phoneMasked: "010-****-5821", phoneVerified: false },
+    { id: "6120448102", name: "노블리 스튜디오 (테스트)", address: "서울특별시 성동구 성수이로 ●●", phoneMasked: "02-****-1234", phoneVerified: true },
   ];
   const adsAccounts = [
     { id: "123-456-7890", name: "노블리 스튜디오 광고" },

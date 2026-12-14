@@ -215,10 +215,21 @@ const GConnect = (function () {
 
   /** Merchant Center 연결 마법사: 계정 선택 → 사업자 정보 제공 동의 → 전화번호 인증 → 약관 동의 (준비 항목은 연결관리 화면 체크리스트에서 완료) */
   function openMcWizard(isChange) {
-    const steps = isChange ? ["계정 선택"] : ["계정 선택", "사업자 정보 제공 동의", "대표 전화번호 인증", "판매자 약관 동의"];
+    // 메이크샵은 Merchant Center 계정을 만들지 않음(POL-092). 데모: GStore.s.mcNoAccount = true 이면 계정 0개
+    let candidates = GStore.s.mcNoAccount ? [] : G().merchantCandidates;
+    let picked = candidates[0] || null;
+    // 2단계는 판매자 센터 주소가 비어 있을 때만(POL-093), 3단계는 이미 인증된 계정이면 건너뜀(POL-043)
+    let steps = [];
+    function buildSteps() {
+      if (isChange) { steps = ["계정 선택"]; return; }
+      steps = ["계정 선택"];
+      if (picked && !picked.address) steps.push("사업자 정보 제공 동의");
+      if (!picked || !picked.phoneVerified) steps.push("대표 전화번호 인증");
+      steps.push("판매자 약관 동의");
+    }
+    buildSteps();
     let i = 0;
-    let picked = G().merchantCandidates[0];
-    const phone = { verified: false, googleDone: false }; // 전화번호 인증은 Google 화면에서 직접 진행 (POL-043)
+    const phone = { verified: false, googleDone: false, failed: false }; // 전화번호 인증은 Google 화면에서 직접 진행 (POL-043)
     const m = UI.modal({ title: isChange ? "Merchant Center 계정 변경" : "Merchant Center 연결", size: "md", body: '<div id="mcw"></div>', footer: '<button type="button" class="btn btn--line btn--lg" data-act="prev">이전</button><button type="button" class="btn btn--dark btn--lg" data-act="next">다음</button>' });
     const box = m.el.querySelector("#mcw");
     const next = m.el.querySelector('[data-act="next"]');
@@ -226,17 +237,25 @@ const GConnect = (function () {
       const name = steps[i];
       const stepper = `<ol class="wstep">${steps.map((x, k) => `<li class="${k === i ? "is-on" : k < i ? "is-done" : ""}">${k + 1}. ${x}</li>`).join("")}</ol>`;
       let h = "";
-      if (name === "계정 선택") h = `<p class="sec__lead">연결할 Merchant Center 계정을 선택하세요.</p>${G().merchantCandidates.map((c, k) => `<label class="radio-card"><input type="radio" name="mc" value="${k}" ${c.id === picked.id ? "checked" : ""}/><span><b>${UI.esc(c.name)}</b><br><span class="muted">${c.id}</span></span></label>`).join("")}<label class="radio-card"><input type="radio" name="mc" value="new"/><span><b>새 Merchant Center 계정 만들기</b></span></label>`;
-      if (name === "사업자 정보 제공 동의") h = `<div class="graybox"><b>Google에 제공하는 사업자 정보</b><ul><li>사업장 주소: 서울특별시 성동구 성수이로 ●● (마스킹)</li><li>대표 전화번호: ${G().merchant.phoneMasked}</li></ul></div><label class="chk"><input type="checkbox" id="mc-agree"/><span><em>(필수)</em>사업자 정보를 Google에 제공하는 데 동의합니다.</span></label>`;
-      if (name === "대표 전화번호 인증") h = `<p class="sec__lead">대표 전화번호 인증은 Google 화면에서 직접 진행합니다. 인증번호 받기와 입력도 Google 화면에서 하며, 마친 뒤 [인증 확인]을 눌러 주세요. 이 단계는 건너뛸 수 없습니다.</p>
-        <div class="phone-box"><span class="muted">대표 전화번호</span><b>${G().merchant.phoneMasked}</b><span id="ph-st">${phone.verified ? C().pill("인증 완료", "solid-blue") : C().pill("미인증", "gray")}</span></div>
+      if (name === "계정 선택") h = candidates.length
+        ? `<p class="sec__lead">연결할 Merchant Center 계정을 선택하세요.</p>${candidates.map((c, k) => `<label class="radio-card"><input type="radio" name="mc" value="${k}" ${c.id === picked.id ? "checked" : ""}/><span><b>${UI.esc(c.name)}</b><br><span class="muted">${c.id}</span></span></label>`).join("")}`
+        : `<div class="infobox mc-none">${UI.icon.info}<div>연결할 Merchant Center 계정이 없습니다. Google 판매자 센터에서 계정을 만든 뒤 다시 선택해 주세요.</div></div><div class="row-inline"><button type="button" class="btn btn--line" data-act="mc-join">Google 판매자 센터 가입하기 ${UI.icon.ext}</button></div><p class="muted small">가입을 마치고 이 화면으로 돌아오면 계정 목록을 다시 조회합니다.</p>`;
+      if (name === "사업자 정보 제공 동의") h = `<p class="sec__lead">판매자 센터에 사업장 주소가 등록되어 있지 않아 메이크샵 사업자 정보의 사업장 주소를 Google에 제공합니다.</p><div class="graybox"><b>Google에 제공하는 사업자 정보</b><ul><li>사업장 주소: 서울특별시 성동구 성수이로 ●● (마스킹)</li></ul></div><label class="chk"><input type="checkbox" id="mc-agree"/><span><em>(필수)</em>사업장 주소를 Google에 제공하는 데 동의합니다.</span></label>`;
+      if (name === "대표 전화번호 인증") h = `<p class="sec__lead">대표 전화번호가 아직 인증되지 않았습니다. Google 판매자 센터에서 인증할 수 있습니다. 인증하지 않아도 [다음]으로 연결을 계속할 수 있습니다.</p>
+        <div class="phone-box"><span class="muted">대표 전화번호 (판매자 센터 등록 번호)</span><b>${picked && picked.phoneMasked ? picked.phoneMasked : "판매자 센터에 등록된 전화번호가 없습니다."}</b><span id="ph-st">${phone.verified ? C().pill("인증 완료", "solid-blue") : C().pill("미인증", "gray")}</span></div>
         <div class="row-inline"><button type="button" class="btn btn--line" data-act="g-verify">Google에서 인증하기 ${UI.icon.ext}</button><button type="button" class="btn btn--dark" data-act="ph-check">인증 확인</button></div>
         <p class="muted small" id="ph-msg"></p>`;
       if (name === "판매자 약관 동의") h = `<div class="consent-box is-open"><div class="consent-box__text">Google Merchant Center 판매자 서비스 약관 (Google 제공 화면)</div></div><label class="chk"><input type="checkbox" id="mc-tos"/><span><em>(필수)</em>판매자 서비스 약관에 동의합니다.</span></label>`;
       box.innerHTML = stepper + h;
       m.el.querySelector('[data-act="prev"]').disabled = i === 0;
       next.textContent = i === steps.length - 1 ? "연결 완료" : "다음";
-      box.querySelectorAll('input[name="mc"]').forEach((r) => r.addEventListener("change", () => { if (r.value !== "new") picked = G().merchantCandidates[+r.value]; }));
+      box.querySelectorAll('input[name="mc"]').forEach((r) => r.addEventListener("change", () => { picked = candidates[+r.value]; buildSteps(); paint(); }));
+      const join = box.querySelector('[data-act="mc-join"]');
+      if (join) join.addEventListener("click", () => {
+        UI.openExternal("Google 판매자 센터 가입", "https://merchants.google.com/");
+        // 복귀 시 계정 목록 다시 조회(시뮬레이션)
+        setTimeout(() => { GStore.s.mcNoAccount = false; GStore.save(); candidates = G().merchantCandidates; picked = candidates[0]; buildSteps(); paint(); UI.toast("Merchant Center 계정 목록을 다시 조회했습니다.", "success"); }, 1500);
+      });
       const gv = box.querySelector('[data-act="g-verify"]');
       if (gv) gv.addEventListener("click", () => { phone.googleDone = true; UI.openExternal("Merchant Center 비즈니스 정보 · 전화번호 인증", "https://merchants.google.com/mc/businessinfo"); });
       const ck = box.querySelector('[data-act="ph-check"]');
@@ -257,7 +276,7 @@ const GConnect = (function () {
     next.addEventListener("click", async () => {
       const name = steps[i];
       if (name === "사업자 정보 제공 동의" && !box.querySelector("#mc-agree").checked) return UI.alert("사업자 정보 제공에 동의해 주세요.");
-      if (name === "대표 전화번호 인증" && !phone.verified) return UI.alert("대표 전화번호 인증을 완료한 뒤 [인증 확인]을 눌러 주세요.");
+      if (name === "계정 선택" && !picked) return UI.alert("연결할 Merchant Center 계정이 없습니다. Google 판매자 센터에서 계정을 만든 뒤 다시 선택해 주세요.");
       if (name === "판매자 약관 동의" && !box.querySelector("#mc-tos").checked) return UI.alert("판매자 서비스 약관에 동의해 주세요.");
       if (i < steps.length - 1) { i++; paint(); return; }
       m.close(true);

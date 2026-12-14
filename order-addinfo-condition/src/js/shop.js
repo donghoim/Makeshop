@@ -2,7 +2,7 @@
    쇼핑몰(구매자) 화면 — 관련 Task 장바구니 결제 정보 목업과 같은 UI(반응형 기본 스킨)
    - WF-004 주문서: 추가 정보 영역 + 결제 정보 내 '추가금액' (FR-006부터 FR-009)
    - WF-005 주문완료 (FR-010)
-   - 마이페이지 주문상세 취소·반품·교환 (FR-011, POL-024·025·030·031)
+   - 마이페이지 주문상세 취소·반품·교환 (기존 정책 그대로, 이번 범위 아님)
    ========================================================================== */
 const Shop = (function () {
   const esc = (x) => UI.esc(x);
@@ -88,14 +88,14 @@ const Shop = (function () {
         ${addSec}
       </div>
       <aside class="c-pay"><div class="c-paybox" data-mk="paybox"><div class="c-payhead"><h3>결제 정보</h3></div><div class="c-sumgrid">
-        <div class="grp" data-mk="goods"><div class="c-row main"><span>총 상품 금액</span><span>${won(t.goods + t.vat + t.ship + add)}원</span></div>${sub("상품 금액", won(t.goods) + "원")}${t.vat ? sub("부가세", won(t.vat) + "원") : ""}${sub("배송비", won(t.ship) + "원")}${sub("추가금액", won(add) + "원", "is-add")}</div>
+        <div class="grp" data-mk="goods"><div class="c-row main"><span>총 상품 금액</span><span>${won(t.goods + t.vat + t.ship + add)}원</span></div>${sub("상품 금액", won(t.goods) + "원")}${t.vat ? sub("부가세", won(t.vat) + "원") : ""}${sub("배송비", won(t.ship) + "원")}${add > 0 ? sub("추가금액", won(add) + "원", "is-add") : ""}</div>
         <div class="grp" data-mk="disc"><div class="c-row main"><span>총 할인 금액</span><span>${won(-disc)}원</span></div>${sub("쿠폰 할인", won(-t.coupon) + "원")}${sub("적립금", won(-t.point) + "원")}${sub("예치금", won(-t.deposit) + "원")}</div>
         </div>
         <div class="c-final" data-mk="final"><span>최종 결제 금액</span><span class="amt">${won(pay)}<span class="won">원</span></span></div>
         <p class="c-paynote">추가금액은 할인·쿠폰 적용 대상이 아닙니다.</p></div>
         <div class="c-order-wrap"><button class="c-order" data-act="pay" type="button">결제하기</button></div></aside></div>`
     );
-    // 재판정 트리거 (POL-017): 쿠폰·적립금·예치금·배송지
+    // 재판정 트리거 (POL-017): 쿠폰·배송지(적립금·예치금은 판정 금액에 쓰지 않음, 결제 금액 갱신용)
     app.querySelectorAll("[data-k]").forEach((el) =>
       el.addEventListener("change", () => {
         s[el.dataset.k] = el.tagName === "SELECT" ? el.value : Number(String(el.value).replace(/,/g, "")) || 0;
@@ -156,7 +156,7 @@ const Shop = (function () {
     const disc = o.t.coupon + o.t.point + o.t.deposit;
     const addSubs = o.addinfo.filter((a) => a.price).map((a) => sub(`${esc(a.name)} : ${esc(a.value)}`, "+" + won(a.price) + "원")).join("");
     return `<div class="c-paybox"><div class="c-payhead"><h3>결제 정보</h3></div><div class="c-sumgrid">
-      <div class="grp"><div class="c-row main"><span>총 상품 금액</span><span>${won(o.t.goods + (o.t.vat || 0) + o.t.ship + o.add)}원</span></div>${sub("상품 금액", won(o.t.goods) + "원")}${o.t.vat ? sub("부가세", won(o.t.vat) + "원") : ""}${sub("배송비", won(o.t.ship) + "원")}${sub("추가금액", won(o.add) + "원", "is-add")}</div>
+      <div class="grp"><div class="c-row main"><span>총 상품 금액</span><span>${won(o.t.goods + (o.t.vat || 0) + o.t.ship + o.add)}원</span></div>${sub("상품 금액", won(o.t.goods) + "원")}${o.t.vat ? sub("부가세", won(o.t.vat) + "원") : ""}${sub("배송비", won(o.t.ship) + "원")}${o.add > 0 ? sub("추가금액", won(o.add) + "원", "is-add") : ""}</div>
       <div class="grp"><div class="c-row main"><span>총 할인 금액</span><span>${won(-disc)}원</span></div></div>
       </div>
       <div class="c-final"><span>최종 결제 금액</span><span class="amt">${won(o.pay)}<span class="won">원</span></span></div></div>`;
@@ -208,7 +208,7 @@ const Shop = (function () {
     d.className = "c-dim";
     d.innerHTML = `<div class="c-modal" role="dialog" aria-modal="true" aria-label="${title}"><div class="c-modal-head"><h4>${title}</h4><button class="c-x" aria-label="닫기">×</button></div>
       <div class="c-msec"><h5>${kind === "cancel" ? "취소할 상품" : kind === "return" ? "반품할 상품" : "교환할 상품"}</h5>${o.lines.map((l, i) => `<label class="c-pick"><input type="checkbox" data-i="${i}" checked/> ${esc(l.name)} × ${l.qty}<span class="r">${won(l.amount)}원</span></label>`).join("")}</div>
-      ${kind === "exchange" ? '<ul class="c-mnotes"><li>교환해도 추가금액은 바뀌지 않습니다.</li></ul>' : '<div class="c-refund" data-mk="refund"></div><ul class="c-mnotes"><li>배송비 환불은 쇼핑몰 정책을 따릅니다(목업 단순화).</li></ul>'}
+      ${kind === "exchange" ? '' : '<div class="c-refund" data-mk="refund"></div><ul class="c-mnotes"><li>배송비 환불은 쇼핑몰 정책을 따릅니다(목업 단순화).</li></ul>'}
       <button class="c-apply" type="button">${title} 요청</button></div>`;
     document.body.appendChild(d);
     const box = d.querySelector(".c-refund");
@@ -218,9 +218,8 @@ const Shop = (function () {
       const all = picked.length === o.lines.length;
       // R02: 상품 환불액은 현행 환불 계산 결과. 전체면 실제 납부한 상품 금액(할인·적립금·예치금 차감), 일부면 현행 배분 결과로만 표시
       const prodRefund = all ? Math.max(0, o.t.goods - o.t.coupon - o.t.point - o.t.deposit) : null;
-      const addRefund = kind === "cancel" && all ? o.add : 0; // POL-030 / POL-025 / POL-031
-      const tag = kind === "cancel" ? (all ? '<span class="tag">주문 전체 취소 · 환불</span>' : '<span class="tag off">일부 취소 · 유지</span>') : '<span class="tag off">반품 · 환불 제외</span>';
-      box.innerHTML = `<div class="c-row"><span>상품 환불액</span><span>${prodRefund == null ? "현행 환불 계산 결과" : won(prodRefund) + "원"}</span></div><div class="c-row"><span>추가금액${tag}</span><span>${won(addRefund)}원</span></div><div class="c-row tot"><span>환불 예정 금액(배송비 제외)</span><span>${prodRefund == null ? "상품 환불액 + " + won(addRefund) + "원" : won(prodRefund + addRefund) + "원"}</span></div>`;
+      // 취소·반품·환불은 기존 추가입력폼 정책 그대로(이번 범위 아님)
+      box.innerHTML = `<div class="c-row tot"><span>환불 예정 금액(배송비 제외)</span><span>${prodRefund == null ? "현행 환불 계산 결과" : won(prodRefund) + "원"}</span></div>`;
     }
     d.querySelectorAll("[data-i]").forEach((c) => c.addEventListener("change", calc));
     calc();

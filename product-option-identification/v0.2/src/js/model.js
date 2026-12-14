@@ -84,6 +84,7 @@
 
   // 개별옵션 구성: 개별 옵션값마다 1행, 같은 옵션값 id는 기존 행 유지.
   const pairOf = (name, value) => name + '\u0001' + value;
+  const itemOf = (r) => String(r.key).split('_')[0];
   const indivPairs = (opts) => opts.filter((o) => o.use !== 'N').flatMap((o) => o.vals.map((v) => pairOf(o.name, v.text)));
   // keep: 재조합 확인창 선택. false(초기화)면 같은 옵션도 재고 0·상태 판매로 바꾸고 옵션코드는 유지합니다.
   function composeIndiv(indiv, origRows, keep) {
@@ -94,8 +95,8 @@
     const rows = [], used = new Set();
     indiv.opts.filter((o) => o.use !== 'N').forEach((o) => o.vals.forEach((v) => {
       const key = o.id + '_' + v.id;
-      // 개별옵션은 옵션 항목과 옵션값 글자가 모두 같을 때만 유지(현행 동작). 기존 행 하나는 한 번만 이어 받습니다.
-      const same = (r) => r.name === o.name && r.value === v.text && !used.has(r.id);
+      // 개별옵션은 같은 옵션 항목의 옵션값 글자가 같으면 유지합니다. 개별 옵션명만 바꾼 경우도 유지(현행 동작, 관련 Task). 기존 행 하나는 한 번만 이어 받습니다.
+      const same = (r) => itemOf(r) === o.id && r.value === v.text && !used.has(r.id);
       const old = indiv.rows.find(same) || (origRows || []).find(same);
       if (old) used.add(old.id);
       rows.push(old ? { ...old, key, name: o.name, value: v.text, price: v.price || 0, ...(keep ? {} : { stock: 0, status: '판매' }) } : { id: nid('i'), key, name: o.name, value: v.text, price: v.price || 0, stock: 0, status: '판매', code: '' });
@@ -128,6 +129,24 @@
   const kindOf = (p) => (p.optionUse === 'H' ? 'hybrid' : p.optionUse === 'Y' && p.mode === 'combo' ? 'combo' : 'simple');
   const typeSig = (p) => p.optionUse + (p.optionUse === 'Y' ? ':' + p.mode : '');
   function issue(p) { p.maxSeq = (p.maxSeq || 0) + 1; return 'M' + p.uid + '-' + pad(p.maxSeq, p.uid); }
+
+  // 상품 저장 전후 비교: 팝업 임시 저장으로 뺐다가 다시 넣어 코드가 비어 보이는 판매 단위도
+  // 저장된 상품에 같은 판매 단위(조합은 옵션명·옵션값 글자, 하이브리드는 옵션명·옵션값, 개별옵션은 같은 옵션 항목의 옵션값)가 있으면 기존 코드를 유지합니다(POL-012, POL-018).
+  function keepSavedCodes(saved, next) {
+    const used = new Set();
+    const take = (code) => { if (!code || used.has(code)) return ''; used.add(code); return code; };
+    [...next.base.rows, ...next.indiv.rows].forEach((r) => { if (r.code) used.add(r.code); });
+    next.hybrid.groups.forEach((g) => g.values.forEach((v) => { if (v.code) used.add(v.code); }));
+    if (kindOf(next) === 'combo' && kindOf(saved) === 'combo' && typeSig(saved) === typeSig(next) && (saved.base.heads || []).join('|') === (next.base.heads || []).join('|')) {
+      next.base.rows.forEach((r) => { if (r.code) return; const o = saved.base.rows.find((x) => x.labels.join('|') === r.labels.join('|')); if (o) r.code = take(o.code); });
+    }
+    if (kindOf(next) === 'hybrid' && kindOf(saved) === 'hybrid') {
+      next.hybrid.groups.forEach((g) => g.values.forEach((v) => { if (v.code) return; const og = saved.hybrid.groups.find((x) => x.name === g.name); const ov = og && og.values.find((x) => x.text === String(v.text).trim()); if (ov) v.code = take(ov.code); }));
+    }
+    if (next.indivUse === 'Y' && saved.indivUse === 'Y') {
+      next.indiv.rows.forEach((r) => { if (r.code) return; const o = saved.indiv.rows.find((x) => itemOf(x) === itemOf(r) && x.value === r.value); if (o) r.code = take(o.code); });
+    }
+  }
 
   // 코드가 없는 판매 단위에 번호를 부여합니다. 다음 번호는 이 상품에서 쓴 가장 큰 번호 + 1입니다(지운 번호 재사용 없음). 보정 전 상품(assigned=false)은 발급하지 않습니다.
   function assign(p) {
@@ -170,6 +189,7 @@
       if (next.indivUse !== 'Y' || !was) next.indiv.rows.forEach((r) => { r.code = ''; });
     }
     if (scope === 'all') Object.assign(next, { name: draft.name, price: draft.price, stock: draft.stock });
+    if (!isNew) keepSavedCodes(saved, next);
     next.updated = now();
     return assign(next);
   }

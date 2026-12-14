@@ -1,7 +1,7 @@
 /* ==========================================================================
    Store — 설정·주문서 상태와 노출 판정 엔진
    - 노출 판정: POL-002, POL-010, POL-012부터 POL-015, POL-029
-   - 금액 반영: POL-019, POL-020 / 환불: POL-024, POL-025, POL-030, POL-031
+   - 금액 반영: POL-019, POL-020
    ========================================================================== */
 const Store = (function () {
   const KEY = "addinfoProto.v1";
@@ -55,7 +55,7 @@ const Store = (function () {
     const point = Math.max(0, Math.min(Number(s.point) || 0, M().buyer.point, Math.max(0, goods - coupon)));
     const deposit = Math.max(0, Math.min(Number(s.deposit) || 0, M().buyer.deposit, Math.max(0, goods - coupon - point)));
     const ship = (M().regions.find((r) => r.id === s.region) || M().regions[0]).ship;
-    const paidGoods = goods - coupon - point - deposit; // POL-013: 추가 정보 금액·배송비 제외
+    const paidGoods = goods - coupon; // POL-013: 할인 후 금액 = 상품 금액 - 상품·쿠폰·주문 할인(목업은 쿠폰만). 적립금·예치금·추가 정보 금액·배송비 제외
     // 부가세 별도 상점만 부가세를 더함(현행). 목업 단순화: 쿠폰 할인 후 상품 금액의 10%
     const vat = s.vat === "excl" ? Math.round((goods - coupon) * 0.1) : 0;
     return { lines, goods, coupon, point, deposit, ship, paidGoods, vat };
@@ -83,11 +83,11 @@ const Store = (function () {
   }
   /** R04: 쇼핑몰은 마지막 [저장] 적용본만 읽는다(관리자 편집 초안과 분리) */
   const applied = () => s.saved || { use: s.use, items: s.items };
-  const visible = (key) => applied().items.filter((it) => judge(it, key).show);
+  const visible = (key) => applied().items.filter((it) => it.view !== false && judge(it, key).show); // POL-037: 노출 안 함 항목 제외
 
   /* ---------- 선택지·금액 ---------- */
   const split = (v) => (String(v || "").trim() ? String(v).split(",").map((x) => x.trim()) : []);
-  /** POL-007: 선택지마다 이름과 금액(비우면 0원). 예전 쉼표 형식(values·prices)도 읽는다(이관 데이터) */
+  /** POL-007: 선택지마다 이름과 금액(비우면 0원). 예전 쉼표 형식(values·prices)도 읽는다(기존 항목) */
   function options(it) {
     if (Array.isArray(it.options)) return it.options.filter((o) => String(o.label || "").trim()).map((o) => ({ label: String(o.label).trim(), price: Number(o.price) || 0 }));
     const vals = split(it.values).filter(Boolean);
@@ -120,6 +120,7 @@ const Store = (function () {
   function validate(it) {
     const e = {};
     if (!String(it.name || "").trim()) e.name = "항목명을 입력해 주세요.";
+    else if (s && s.items.some((x) => x.id !== it.id && String(x.name).trim() === String(it.name).trim())) e.name = "중복되는 항목이 있습니다."; // POL-038 현행 규칙
     const opts = it.options || [];
     if (BAN.test(it.name || "") || BAN.test(it.desc || "") || opts.some((o) => BAN.test(o.label || ""))) e.ban = "따옴표('), 쌍따옴표(\"), 원 기호(\\), 세로줄(|), 등호(=)는 사용할 수 없습니다.";
     if (["radio", "select", "checkbox"].includes(it.type)) {
@@ -150,7 +151,7 @@ const Store = (function () {
   }
   function amtText(it) {
     if (!it.amt.use) return "금액 조건 없음";
-    const base = (it.amt.base === "paid" ? "실결제금액" : "상품 판매가") + (it.amt.ship ? "+배송비" : "");
+    const base = (it.amt.base === "paid" ? "할인 후 금액" : "할인 전 금액") + (it.amt.ship ? "+배송비" : "");
     const op = it.amt.op === "gte" ? `${fmt(it.amt.a)}원 이상` : it.amt.op === "lte" ? `${fmt(it.amt.a)}원 이하` : `${fmt(it.amt.a)}원 이상 ${fmt(it.amt.b)}원 이하`;
     return base + " " + op;
   }

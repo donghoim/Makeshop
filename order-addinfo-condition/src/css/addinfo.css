@@ -256,3 +256,11 @@ body.is-shop .content { padding: 0 0 120px; background: #f6f7f9; }
 .od-note { color:#666; font-size:11px; margin:2px 0 0; }
 .od-btn { border:1px solid #aaa; background:linear-gradient(#fff,#e9e9e9); font-size:11px; padding:2px 8px; }
 .od-link { color:#1f62c7; margin-left:8px; text-decoration:none; }
+
+/* 추가입력폼 사용 여부 하위 항목 목록(기존 메뉴 개선, POL-035) */
+.sub-items { margin-top: 18px; padding-top: 16px; border-top: 1px solid #e5e8ec; }
+.sub-items__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.sub-items__head h4 { margin: 0; font-size: 14px; }
+.sub-items__head .sec__actions { display: flex; gap: 6px; }
+.keep-kv { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.keep-kv input[type=text] { width: 60px; }

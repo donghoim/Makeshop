@@ -147,7 +147,7 @@ const GAds = (function () {
   }
   /** 감지된 MC 연결: 계정 선택 생략, 동의 → 전화번호 인증 → 약관 동의 (POL-078) */
   async function linkDetected() {
-    if (!(await UI.confirm("감지된 Merchant Center 계정을 메이크샵에 연결합니다.\n사업자 정보 제공 동의, 대표 전화번호 인증, 판매자 약관 동의를 진행합니다."))) return;
+    if (!(await UI.confirm("감지된 Merchant Center 계정을 메이크샵에 연결합니다.\n판매자 약관 동의까지 진행합니다. 사업장 주소 제공 동의는 판매자 센터 주소가 비어 있을 때만, 대표 전화번호 인증 안내는 미인증일 때만 표시합니다."))) return;
     GStore.connectMc(window.GMOCK.merchantCandidates[0]);
     GStore.s.mcLink = "linked";
     GStore.save();

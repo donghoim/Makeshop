@@ -1,8 +1,7 @@
 /* ==========================================================================
    관리자 화면
-   - WF-001 주문서 추가 정보 설정 목록 (FR-001)
+   - WF-001 주문/가입창 안내문구 > 주문서 작성 추가입력폼 영역·목록 (FR-001, 기존 메뉴 개선)
    - WF-002 항목 등록·수정 창 + 노출 조건 (FR-002·003·004)
-   - WF-003 기존 설정 위치 안내 (FR-005)
    - WF-005 관리자 주문상세 추가 정보 (FR-010)
    디자인은 Meta·Google 채널 목업의 카드·섹션·표·버튼·팝업을 그대로 쓴다.
    ========================================================================== */
@@ -19,10 +18,38 @@ const Admin = (function () {
   function seg(name, opts, val, sm) {
     return `<div class="cmx-radiobox ${sm ? "cmx-radiobox--sm" : ""}" data-seg="${name}">${opts.map(([v, l]) => `<label><input type="radio" name="seg-${name}" value="${v}" ${String(val) === String(v) ? "checked" : ""}/><span>${l}</span></label>`).join("")}</div>`;
   }
-  const frow = (label, ctl, cls) => `<div class="flex gap-30 frow2 ${cls || ""}"><p class="flab">${label}</p><div class="fcol">${ctl}</div></div>`;
+  /* 칸 이름 옆 (?) 도움말 — 하단 알림을 줄이고 칸별 설명은 여기로 옮김(2026-12-01) */
+  const HELP = {
+    "항목명": "주문서와 주문 후 화면에 보이는 이름입니다. 같은 이름은 등록할 수 없고 ‘ “ \\ | = 기호는 쓸 수 없습니다.",
+    "안내 문구": "입력칸 안에 흐리게 보이는 문구입니다(셀렉트 박스는 첫 줄). 최대 50자입니다.",
+    "최대 입력 글자": "최대 250자입니다. 비워 두면 입력칸 길이와 같게 저장됩니다.",
+    "입력칸 크기": "가로는 한 줄에 들어가는 글자 수(열), 세로는 줄 수(행)입니다.",
+    "암호화": "쇼핑몰·관리자 주문 화면에서는 가려지고 주문 엑셀에서는 풀려서 보입니다. 주민등록번호는 관세법에 따라 ‘해외 구매 대행’ 사업자만 수집할 수 있습니다.",
+    "선택지": "한 줄에 하나씩, 최대 10개까지 입력합니다. 추가 금액은 0 이상 숫자이며 비우면 0원입니다. 구매자가 고른 금액은 결제 금액에 더해지고 할인·쿠폰은 적용되지 않습니다. 주문 전체 취소 시 환불되고 반품·교환·일부 취소 시에는 환불되지 않습니다.",
+    "한 줄에 보일 개수": "주문서 한 줄에 보이는 선택지 수입니다.",
+    "노출여부": "노출 안 함이면 조건과 관계없이 주문서에 보이지 않습니다. 미리 만들어 두고 사용할 때 노출로 바꿔 주세요.",
+    "상품 조건": "주문 상품 중 선택한 분류(하위 분류 포함)나 상품이 하나라도 있으면 보입니다.",
+    "금액 조건": "상품 조건과 금액 조건을 모두 충족해야 보입니다. 구매자가 쿠폰·배송지를 바꾸면 다시 확인합니다.",
+    "금액 기준": "[할인 전 금액]\n- 상품 조건에 맞는 상품의 (판매가+옵션가)×수량을 더한 금액입니다.\n- 상품 조건이 전체 상품이면 주문 상품 전체를 더합니다.\n[할인 후 금액]\n- 주문 상품 금액에서 상품 할인·쿠폰 할인·주문 할인을 뺀 금액입니다.\n- 적립금·예치금 사용액은 빼지 않습니다.\n- 추가 정보 금액은 넣지 않습니다.",
+    "배송비": "금액 기준으로 낸 금액에 주문 배송비를 더해서 조건을 판단할지 정합니다.\n예: 상품 48,000원, 배송비 3,000원\n- 포함: 51,000원으로 판단\n- 포함 안 함: 48,000원으로 판단",
+  };
+  const qtip = (k) => `<span class="tip" tabindex="0" aria-label="${k} 도움말">?<span class="tip__box" role="tooltip"><b>${k}</b>${UI.esc(HELP[k]).replace(/\n/g, "<br>")}</span></span>`;
+  const frow = (label, ctl, cls) => { const k = label.replace(/<[^>]+>|\*/g, "").trim(); return `<div class="flex gap-30 frow2 ${cls || ""}"><p class="flab">${label}${HELP[k] ? qtip(k) : ""}</p><div class="fcol">${ctl}</div></div>`; };
   function section(title, actions, body, cls) {
     return `<section class="card sec ${cls || ""}"><div class="sec__head"><h3>${title}</h3><div class="sec__actions">${actions || ""}</div></div><div class="sec__body">${body}</div></section>`;
   }
+
+  /* 하단 알림 — 현행 '주문서 작성 추가입력폼' 알림(dl.cont-dl-txt)을 바뀐 기능에 맞게 정리(2026-12-01) */
+  const ALARM = [
+    ["입력항목은 최대 10개까지 가능합니다."],
+    ["항목을 추가·수정한 뒤 하단의 수정 버튼을 누르셔야 적용됩니다."],
+    ["노출로 설정하고 상품 조건과 금액 조건을 모두 충족한 항목만 주문서에 노출됩니다."],
+    ["선택지 추가 금액은 결제 금액에 더해지며 할인·쿠폰은 적용되지 않습니다."],
+    ["쇼핑몰에 노출하려면 디자인 스킨의 주문서 작성 페이지에 추가입력폼 가상태그가 있어야 합니다(기본 스킨 포함)."],
+    ["주민등록번호는 관세법에 따라 ‘해외 구매 대행’ 사업자만 수집할 수 있습니다(정보통신망법 제23조의2)."],
+    ["암호화 항목은 주문 엑셀 다운로드 시 복호화되니 엑셀 관리에 주의해 주세요.", true],
+  ];
+  const alarmHtml = () => `<dl class="asis-alarm" data-mk="alarm"><dt data-act="alarm"><span class="ic">!</span>알림 <span class="tg">⌃</span></dt>${ALARM.map(([t, red]) => `<dd class="${red ? "fc-red" : ""}">- ${esc(t)}</dd>`).join("")}</dl>`;
 
   /* ===================== WF-001 목록 ===================== */
   function list(app) {
@@ -55,19 +82,20 @@ const Admin = (function () {
       })
       .join("");
     app.innerHTML = `
-      ${head("주문서 추가 정보 설정", ["설정", "주문 설정", "주문서 추가 정보 설정"], window.MOCK.manualUrl)}
-      <div class="infobox">${UI.icon.info}<div>주문서에서 구매자에게 추가 정보를 받는 항목을 설정합니다. 항목마다 상품 조건과 금액 조건을 정하면 조건에 맞는 주문서에만 항목이 보입니다.<br>선택지에 금액을 입력하면 구매자가 고른 선택지 금액이 결제 금액에 더해지며, 할인·쿠폰은 적용되지 않습니다.</div></div>
-      ${section("추가 정보 사용 설정", "", `<div class="flex gap-30"><p class="flab">사용 여부<span class="tip" tabindex="0" aria-label="사용 여부 도움말">?<span class="tip__box" role="tooltip"><b>추가 정보 사용 여부</b>사용: 아래 항목 중 조건에 맞는 항목을 주문서에 보여 줍니다.<br>사용 안 함: 항목 설정과 관계없이 주문서에 추가 정보를 보여 주지 않습니다. 등록한 항목은 지워지지 않습니다.<br>쇼핑몰에 보이려면 디자인 스킨 주문서 작성 페이지에 추가 정보 태그가 있어야 합니다.</span></span></p><div class="fcol"><div class="cmx-radiobox">
-          <label><input type="radio" name="use" value="Y" ${s.use ? "checked" : ""}/><span>사용</span></label>
-          <label><input type="radio" name="use" value="N" ${s.use ? "" : "checked"}/><span>사용 안 함</span></label></div>
-          <p class="muted small">사용 안 함이면 항목 설정과 관계없이 주문서에 추가 정보를 보여 주지 않습니다.</p></div></div>`, "sec--use")}
-      ${section(`추가 정보 항목 <span class="cnt">${s.items.length} / ${MAX}개</span>`, `<button type="button" class="btn btn--line btn--sm" data-act="del">선택 삭제</button><button type="button" class="btn btn--primary btn--sm" data-act="add" ${s.items.length >= MAX ? "disabled" : ""}>항목 추가</button>`,
-        `<div class="table-wrap"><table class="table table--compact table--items"><thead><tr><th class="col-chk"><input type="checkbox" aria-label="전체 선택" data-all /></th><th class="col-move">순서</th><th class="col-name">항목명</th><th class="col-req">필수여부</th><th class="col-view">노출여부</th><th class="col-type">입력형태</th><th class="th-left col-opt">선택지 조건</th><th class="th-left col-cond">노출 조건</th><th class="col-mng">관리</th></tr></thead>
+      ${head("주문/가입창 안내문구", ["설정", "주문 설정", "주문/가입창 안내문구"], window.MOCK.manualUrl)}
+      <div class="infobox">${UI.icon.info}<div>주문서 작성 추가입력폼으로 구매자에게 추가 정보를 받습니다. 항목마다 상품 조건과 금액 조건을 정하면 조건에 맞는 주문서에만 항목이 보입니다.<br>선택지에 금액을 입력하면 구매자가 고른 선택지 금액이 결제 금액에 더해지며, 할인·쿠폰은 적용되지 않습니다.</div></div>
+      ${section("주문서 작성 추가입력폼", "", `<div class="flex gap-30"><p class="flab">추가입력폼 사용여부<span class="tip" tabindex="0" aria-label="사용 여부 도움말">?<span class="tip__box" role="tooltip"><b>추가입력폼 사용 여부</b>사용: 아래 항목 중 조건에 맞는 항목을 주문서에 보여 줍니다.<br>사용 안 함: 항목 설정과 관계없이 주문서에 추가 정보를 보여 주지 않습니다. 등록한 항목은 지워지지 않습니다.<br>쇼핑몰에 보이려면 디자인 스킨 주문서 작성 페이지에 추가 정보 태그가 있어야 합니다.</span></span></p><div class="fcol"><div class="cmx-radiobox">
+          <label><input type="radio" name="use" value="N" ${s.use ? "" : "checked"}/><span>추가입력폼 사용안함</span></label>
+          <label><input type="radio" name="use" value="Y" ${s.use ? "checked" : ""}/><span>추가입력폼 사용함</span></label></div></div></div>
+         ${s.use ? `<div class="sub-items"><div class="sub-items__head"><h4>추가입력폼 항목 <span class="cnt">${s.items.length} / ${MAX}개</span></h4><div class="sec__actions"><button type="button" class="btn btn--line btn--sm" data-act="del">선택 삭제</button><button type="button" class="btn btn--primary btn--sm" data-act="add" ${s.items.length >= MAX ? "disabled" : ""}>항목 추가</button></div></div><div class="table-wrap"><table class="table table--compact table--items"><thead><tr><th class="col-chk"><input type="checkbox" aria-label="전체 선택" data-all /></th><th class="col-move">순서</th><th class="col-name">항목명</th><th class="col-req">필수여부</th><th class="col-view">노출여부</th><th class="col-type">입력형태</th><th class="th-left col-opt">선택지 조건</th><th class="th-left col-cond">노출 조건</th><th class="col-mng">관리</th></tr></thead>
          <tbody>${rows || `<tr><td colspan="9" class="table__empty">등록된 항목이 없습니다. [항목 추가]로 주문서에 받을 추가 정보를 등록해 주세요.</td></tr>`}</tbody></table></div>
-         ${s.items.length >= MAX ? '<p class="note note--warn txt-red">항목은 최대 10개까지 등록할 수 있습니다. 새 항목을 추가하려면 기존 항목을 삭제해 주세요.</p>' : ""}`, "sec--list sec--items")}
-      <div class="page-foot"><button type="button" class="btn btn--primary btn--lg" data-act="save">저장</button></div>`;
+         ${s.items.length >= MAX ? '<p class="note note--warn txt-red">항목은 최대 10개까지 등록할 수 있습니다. 새 항목을 추가하려면 기존 항목을 삭제해 주세요.</p>' : ""}</div>` : ""}`, "sec--use")}
+      ${alarmHtml()}
+      ${section("배송메시지 길이 제한", "", `<div class="keep-kv"><label><input type="radio" name="ml" checked/> 설정하지 않습니다</label><label><input type="radio" name="ml"/> 한글기준 <input type="text" class="input input--sm" value="50" aria-label="배송메시지 길이"/> 자로 설정합니다.</label></div>`, "sec--keep")}
+      ${section("주문시 상단 안내문", "", `<textarea class="input w100" rows="4" aria-label="주문시 상단 안내문"></textarea>`, "sec--keep")}
+      <div class="page-foot"><button type="button" class="btn btn--primary btn--lg" data-act="save">수정</button></div>`;
 
-    app.querySelectorAll('input[name="use"]').forEach((r) => r.addEventListener("change", () => { s.use = r.value === "Y"; Store.save(); }));
+    app.querySelectorAll('input[name="use"]').forEach((r) => r.addEventListener("change", () => { s.use = r.value === "Y"; Store.save(); list(app); })); // POL-035: 사용 안 함이면 목록 숨김(항목 유지)
     app.querySelector("[data-all]") && app.querySelector("[data-all]").addEventListener("change", (e) => app.querySelectorAll("tbody .col-chk input").forEach((c) => (c.checked = e.target.checked)));
     // 드래그앤드롭 순서 이동 (현행 분류 검색 필터 리스트의 '이동' 방식과 같음)
     // 마우스 이벤트 기반 정렬(jQuery UI sortable과 같은 방식): 아이콘을 누른 채 끌어 놓은 행 위치로 이동
@@ -97,11 +125,11 @@ const Admin = (function () {
       });
     });
     app.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => openItem(app, b.dataset.edit)));
-    app.querySelector('[data-act="add"]').addEventListener("click", async () => {
+    app.querySelector('[data-act="add"]') && app.querySelector('[data-act="add"]').addEventListener("click", async () => {
       if (s.items.length >= MAX) return UI.alert("항목은 최대 10개까지 등록할 수 있습니다.");
       openItem(app, null);
     });
-    app.querySelector('[data-act="del"]').addEventListener("click", async () => {
+    app.querySelector('[data-act="del"]') && app.querySelector('[data-act="del"]').addEventListener("click", async () => {
       const ids = [...app.querySelectorAll("tbody tr")].filter((tr) => tr.querySelector(".col-chk input").checked).map((tr) => tr.dataset.id);
       if (!ids.length) return UI.alert("삭제할 항목을 선택해 주세요.");
       if (!(await UI.confirm(`선택한 항목 ${ids.length}개를 삭제하시겠습니까?\n저장하면 주문서에서 더 이상 보이지 않습니다. 이미 접수된 주문의 추가 정보는 그대로 남습니다.`))) return;
@@ -109,7 +137,8 @@ const Admin = (function () {
       Store.save();
       list(app);
     });
-    app.querySelector('[data-act="save"]').addEventListener("click", () => { Store.commit(); UI.toast("주문서 추가 정보 설정이 저장되었습니다.", "success"); });
+    const al = app.querySelector('[data-act="alarm"]'); if (al) al.addEventListener("click", () => al.parentElement.classList.toggle("is-closed"));
+    app.querySelector('[data-act="save"]').addEventListener("click", () => { Store.commit(); UI.toast("저장되었습니다.", "success"); });
   }
 
   /* ===================== WF-002 항목 등록·수정 ===================== */
@@ -131,7 +160,7 @@ const Admin = (function () {
     if (!Store.s) return "";
     const who = d.prod.type === "all" ? "모든 주문서에" : d.prod.type === "cat" ? (d.prod.cats.length ? `주문에 [${d.prod.cats.map((c) => window.MOCK.C(c).name).join(", ")}] 분류 상품이 있으면` : "분류를 고르면") : d.prod.prods.length ? `주문에 선택한 상품 ${d.prod.prods.length}개 중 하나라도 있으면` : "상품을 고르면";
     if (!d.amt.use) return `${who} 이 항목을 보여 줍니다.`;
-    const base = d.amt.base === "paid" ? "주문 실결제금액" : d.prod.type === "all" ? "주문 상품 판매가 합계" : "조건 상품 판매가 합계";
+    const base = d.amt.base === "paid" ? "주문 할인 후 금액" : d.prod.type === "all" ? "주문 상품의 할인 전 금액" : "조건 상품의 할인 전 금액";
     const ship = d.amt.ship ? "(배송비 포함)" : "";
     const a = d.amt.a ? fmt(d.amt.a) + "원" : "○원";
     const b = d.amt.b ? fmt(d.amt.b) + "원" : "○원";
@@ -142,9 +171,10 @@ const Admin = (function () {
   function openItem(app, id) {
     const s = Store.s;
     const src = id ? s.items.find((x) => x.id === id) : null;
-    const d = Store.clone(src || blank());
+    const base = Store.clone(src || blank()); // POL-036 초기화 기준: 추가 창은 기본값, 수정 창은 창을 연 시점 값
+    const d = Store.clone(base);
     if (isSel(d.type)) d.options = toRows(d);
-    const m = UI.modal({ title: src ? "추가 정보 항목 수정" : "추가 정보 항목 추가", size: "lg", cls: "modal--item", body: '<div id="item-form"></div>', footer: '<button type="button" class="btn btn--line btn--lg" data-act="cancel">취소</button><button type="button" class="btn btn--primary btn--lg" data-act="ok">확인</button>' });
+    const m = UI.modal({ title: src ? "추가입력폼 항목 수정" : "추가입력폼 항목 추가", size: "lg", cls: "modal--item", body: '<div id="item-form"></div>', footer: '<button type="button" class="btn btn--line btn--lg" data-act="reset">초기화</button><button type="button" class="btn btn--line btn--lg" data-act="cancel">취소</button><button type="button" class="btn btn--primary btn--lg" data-act="ok">확인</button>' });
     const box = m.el.querySelector("#item-form");
     let errs = {};
     const err = (k) => (errs[k] ? `<p class="ferr">${esc(errs[k])}</p>` : "");
@@ -163,7 +193,7 @@ const Admin = (function () {
         .join("");
       return frow("선택지 <em class=\"req\">*</em>", `<table class="otable"><thead><tr><th>#</th><th>선택지 이름</th><th>추가 금액</th><th></th></tr></thead><tbody>${rows}</tbody></table>
           <div class="row-inline"><button type="button" class="btn btn--line btn--sm" data-act="oadd" ${d.options.length >= OPT_MAX ? "disabled" : ""}>+ 선택지 추가</button><span class="muted small">${d.options.length} / ${OPT_MAX}개</span></div>
-          <p class="fhelp">선택지는 최대 ${OPT_MAX}개까지 만들 수 있습니다. 추가 금액을 넣으면 구매자가 고른 선택지 금액이 결제 금액에 더해집니다(할인·쿠폰 적용 안 됨). 비우면 0원입니다. 선택지는 미리 선택된 상태로 보이지 않습니다.</p>${err("values")}${err("prices")}`) +
+          ${err("values")}${err("prices")}`) +
         (d.type === "select" ? phRow() : "") +
         (d.type !== "select" ? frow("한 줄에 보일 개수", seg("perLine", [["1", "1개"], ["2", "2개"], ["3", "3개"], ["4", "4개"]], d.perLine || 2, true)) : "");
     }
@@ -176,7 +206,7 @@ const Admin = (function () {
       else if (d.type === "textarea") ctl = `<span class="pv-in pv-ta">${ph}</span>`;
       else if (d.type === "select") ctl = `<span class="pv-in pv-sel">${ph || "선택해 주세요"} ▾</span>`;
       else ctl = `<span class="pv-opts" style="--per:${d.perLine || 2}">${(opts.length ? opts : [{ label: "선택지", price: 0 }]).map((o) => `<span><i class="${d.type === "radio" ? "r" : "c"}"></i>${lab(o)}</span>`).join("")}</span>`;
-      return `<div class="pv"><div class="pv__t">주문서에서는 이렇게 보여요</div><div class="pv__row"><b>${esc(d.name || "항목명")}${d.required ? '<em class="req">*</em>' : ""}</b><div>${ctl}${d.desc ? `<p>${esc(d.desc)}</p>` : ""}</div></div></div>`;
+      return `<div class="pv"><div class="pv__t">주문서 미리보기</div><div class="pv__row"><b>${esc(d.name || "항목명")}${d.required ? '<em class="req">*</em>' : ""}</b><div>${ctl}${d.desc ? `<p>${esc(d.desc)}</p>` : ""}</div></div></div>`;
     }
     /** 선택 대상 담기 영역 — 상품 조건 아래 별도 영역 */
     function basket() {
@@ -191,7 +221,7 @@ const Admin = (function () {
       const cats = d.prod.cats.filter((c) => window.MOCK.C(c));
       const prods = window.MOCK.prods.filter((p) => d.prod.prods.includes(p.id));
       box.innerHTML = `
-        <section class="fstep"><h4><span class="fnum">1</span>어떤 정보를 받을까요?</h4>
+        <section class="fstep"><h4><span class="fnum">1</span>기본 정보</h4>
           <div class="tcards">${TYPES.map(([k, l, s1, ex, path]) => `<label class="tcard ${d.type === k ? "is-on" : ""}"><input type="radio" name="itype" value="${k}" ${d.type === k ? "checked" : ""}/><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="${path}"/></svg><b>${l}</b><span>${s1}</span><small>${ex}</small></label>`).join("")}</div>
           ${frow("항목명 <em class=\"req\">*</em>", `<input class="input w100" data-f="name" value="${esc(d.name)}" maxlength="50" placeholder="예: 포장 방식"/>${err("name")}`)}
           ${frow("간략설명", `<input class="input w100" data-f="desc" value="${esc(d.desc)}" maxlength="30" placeholder="항목 아래에 보이는 안내 문구(최대 30자)"/>`)}
@@ -200,13 +230,13 @@ const Admin = (function () {
           ${err("ban")}
         </section>
         <section class="fstep"><h4><span class="fnum">2</span>${Store.typeLabel[d.type]} 설정</h4>${typeBody()}${preview()}</section>
-        <section class="fstep fstep--cond"><h4><span class="fnum">3</span>언제 보여 줄까요?</h4>
+        <section class="fstep fstep--cond"><h4><span class="fnum">3</span>노출 조건</h4>
           ${frow("상품 조건", `${seg("ptype", [["all", "전체 상품"], ["cat", "상품 분류"], ["prod", "개별 상품"]], d.prod.type)}
             ${d.prod.type !== "all" ? basket() : ""}
             ${err("prod")}`)}
           ${frow("금액 조건", seg("amtuse", [["N", "사용 안 함"], ["Y", "사용"]], d.amt.use ? "Y" : "N"))}
           ${d.amt.use ? `
-            ${frow("금액 기준", `${seg("base", [["product", "상품 판매가"], ["paid", "실결제금액"]], d.amt.base)}<p class="fhelp">${d.amt.base === "product" ? (d.prod.type === "all" ? "주문 상품의 (판매가+옵션가)×수량 합계, 할인 전 금액" : "상품 조건에 맞는 상품의 (판매가+옵션가)×수량 합계, 할인 전 금액") : "주문 상품 금액에서 할인·적립금·예치금 사용분을 뺀 금액(추가 정보 금액 제외)"}</p>`)}
+            ${frow("금액 기준", `${seg("base", [["product", "할인 전 금액"], ["paid", "할인 후 금액"]], d.amt.base)}<p class="fhelp">${d.amt.base === "product" ? (d.prod.type === "all" ? "주문 상품의 (판매가+옵션가)×수량 합계" : "상품 조건에 맞는 상품의 (판매가+옵션가)×수량 합계") : "주문 상품 금액에서 상품 할인·쿠폰 할인·주문 할인을 뺀 금액(적립금·예치금은 빼지 않음, 추가 정보 금액 제외)"}</p>`)}
             ${frow("배송비", seg("ship", [["N", "포함 안 함"], ["Y", "포함"]], d.amt.ship ? "Y" : "N"))}
             ${frow("비교 방식", `${seg("op", [["gte", "이상"], ["lte", "이하"], ["range", "구간"]], d.amt.op, true)}
               <div class="row-inline amt-in"><input class="input num" data-f="amt.a" value="${esc(d.amt.a)}" placeholder="0" aria-label="${d.amt.op === "range" ? "시작 금액" : "기준 금액"}"/><span>원 ${d.amt.op === "lte" ? "이하" : "이상"}</span>${d.amt.op === "range" ? `<span class="muted">~</span><input class="input num" data-f="amt.b" value="${esc(d.amt.b)}" placeholder="0" aria-label="끝 금액"/><span>원 이하</span>` : ""}</div>${err("amt")}`)}` : ""}
@@ -245,6 +275,14 @@ const Admin = (function () {
       const cs = box.querySelector(".csum span"); if (cs) cs.textContent = summary(d);
     }
     m.el.querySelector('[data-act="cancel"]').addEventListener("click", () => m.close(true));
+    m.el.querySelector('[data-act="reset"]').addEventListener("click", async () => {
+      if (!(await UI.confirm(src ? "입력한 내용을 창을 열었을 때 값으로 되돌리시겠습니까?" : "입력한 내용을 초기화하시겠습니까?"))) return;
+      Object.keys(d).forEach((k) => delete d[k]);
+      Object.assign(d, Store.clone(base));
+      if (isSel(d.type)) d.options = toRows(d);
+      errs = {};
+      paint();
+    });
     m.el.querySelector('[data-act="ok"]').addEventListener("click", () => {
       d.amt.a = String(d.amt.a || "").replace(/,/g, "");
       d.amt.b = String(d.amt.b || "").replace(/,/g, "");
@@ -305,16 +343,6 @@ const Admin = (function () {
     m.el.querySelector('[data-act="ok"]').addEventListener("click", () => { d.prod.prods = [...picked]; m.close(true); done(); });
   }
 
-
-  /* ===================== WF-003 기존 위치 안내 ===================== */
-  function legacy(app) {
-    app.innerHTML = `
-      ${head("주문/가입창 안내문구", ["설정", "주문 설정", "주문/가입창 안내문구"])}
-      ${section("주문서 작성 추가입력폼", "", `<div class="moved"><div class="moved__ic">${UI.icon.info}</div><div><b>주문서 추가입력폼 설정이 [주문서 추가 정보 설정] 메뉴로 이동했습니다.</b><p class="muted">기존에 등록한 항목은 그대로 옮겨졌으며, 새 메뉴에서 항목별 노출 조건(상품·금액)을 설정할 수 있습니다.</p></div><button type="button" class="btn btn--primary" data-go="#/admin/addinfo">주문서 추가 정보 설정으로 이동</button></div>`, "sec--moved")}
-      ${section("배송메시지 길이 제한", "", `<dl class="kv"><div class="kv__row"><dt>배송메시지 길이 제한</dt><dd><label class="chk-inline"><input type="radio" name="ml" checked/> 설정하지 않습니다</label><label class="chk-inline"><input type="radio" name="ml"/> 한글기준 <input class="input input--sm" value="50"/> 자로 설정합니다.</label></dd></div></dl>`, "sec--keep")}
-      ${section("주문시 상단 안내문", "", `<textarea class="input w100" rows="5" aria-label="주문시 상단 안내문"></textarea>`, "sec--keep")}`;
-    app.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => App.nav(b.dataset.go)));
-  }
 
   /* ===================== WF-005 관리자 주문상세 (현행 주문상세 화면 구성, 2026-11-26 demoshop01 확인) =====================
      - 합계·결제정보의 '추가금액' = 부가세 별도 금액 + 추가 정보 금액(현행 합산 표시)
@@ -380,5 +408,5 @@ const Admin = (function () {
     return `<dl class="kv paykv">${r("상품 금액", fmt(o.t.goods) + "원")}${r("배송비", fmt(o.t.ship) + "원")}${r("할인(쿠폰)", "-" + fmt(o.t.coupon) + "원")}${r("적립금·예치금", "-" + fmt(o.t.point + o.t.deposit) + "원")}${r("추가 정보 금액", "+" + fmt(o.add) + "원", "is-add")}${r("결제 금액", "<b>" + fmt(o.pay) + "원</b>")}</dl>`;
   }
 
-  return { list, openItem, legacy, orderDetail, payTable, pickCats, pickProds, head, section };
+  return { list, openItem, orderDetail, payTable, pickCats, pickProds, head, section };
 })();

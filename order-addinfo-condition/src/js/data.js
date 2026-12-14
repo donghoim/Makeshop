@@ -39,7 +39,7 @@ window.MOCK = (function () {
     B: { label: "냉동 150,000원 + 일반 30,000원", lines: [[1201, 3], [1402, 1]] },
     C: { label: "냉동 149,999원(옵션가 포함)", lines: [[1201, 2], [1202, 1, true]] },
     D: { label: "일반 상품만 43,800원", lines: [[1301, 2], [1402, 1]] },
-    E: { label: "일반 50,000원(실결제금액 예시)", lines: [[1401, 2]] },
+    E: { label: "일반 50,000원(할인 후 금액 예시)", lines: [[1401, 2]] },
   };
 
   /* ---------- 설정 예시 ---------- */
@@ -61,7 +61,7 @@ window.MOCK = (function () {
     return out;
   };
   const presets = {
-    migrated: { label: "배포 직후(기존 추가입력폼 이관)", use: true, items: legacyItems },
+    migrated: { label: "배포 직후(기존 추가입력폼 항목)", use: true, items: legacyItems },
     demo: { label: "운영 상점 예시(조건 항목 포함)", use: true, items: demoItems },
     empty: { label: "항목 없음", use: true, items: () => [] },
     full: { label: "항목 10개", use: true, items: fullItems },
